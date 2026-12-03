@@ -75,6 +75,7 @@ function resolveDataDir(): string {
     path.resolve(__dirname, "../data"),
     path.resolve(__dirname, "../../data"),
     path.resolve(process.cwd(), "data"),
+    path.resolve(process.cwd(), "server/data"),
   ]) {
     if (fs.existsSync(candidate)) {
       return candidate;
@@ -1246,6 +1247,12 @@ if (clientDistDir) {
   );
 }
 
-app.listen(PORT, () => {
-  console.log(`CareerOS server running at http://localhost:${PORT}`);
-});
+// Export the Express app instance for Vercel's Express runtime
+export default app;
+
+// Only bind a local port when running outside Vercel's serverless runtime
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`CareerOS server running at http://localhost:${PORT}`);
+  });
+}
