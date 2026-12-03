@@ -1,0 +1,10 @@
+# Secrets: never commit these
+.env
+.env.local
+
+# Installed packages: huge, and anyone can recreate them with npm install
+node_modules
+
+# Build output
+dist
+build
