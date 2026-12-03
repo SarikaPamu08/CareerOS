@@ -7,7 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/src/index.js",
-    "test": "tsx --test services/roadmap.test.ts services/skillStatus.test.ts"
+    "test": "tsx --test services/roadmap.test.ts services/skillStatus.test.ts services/readiness.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

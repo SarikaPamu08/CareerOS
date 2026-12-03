@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { CareerCard } from "./components/CareerCard.tsx";
 import { CareerCardSkeleton } from "./components/CareerCardSkeleton.tsx";
+import { CareerPassportPage } from "./components/CareerPassportPage.tsx";
 import { PrerequisiteDialog } from "./components/PrerequisiteDialog.tsx";
 import { ProofChallengeStudio } from "./components/ProofChallengeStudio.tsx";
+import { ReadinessRadar } from "./components/ReadinessRadar.tsx";
 import { RoadmapTimeline } from "./components/RoadmapTimeline.tsx";
 import { StudentProfileCard } from "./components/StudentProfileCard.tsx";
 import type {
@@ -17,6 +19,7 @@ import type {
   StartWeek5Response,
   TaskStatus,
 } from "./types/roadmap.ts";
+import type { ReadinessReport } from "./types/readiness.ts";
 
 interface HealthStatus {
   status: string;
@@ -25,14 +28,21 @@ interface HealthStatus {
 }
 
 export default function App() {
+  const [currentPath, setCurrentPath] = useState(
+    () => window.location.pathname
+  );
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [healthError, setHealthError] = useState(false);
 
   // Demo discovery state
   const [inDemo, setInDemo] = useState(false);
-  const [activeTab, setActiveTab] = useState<"discovery" | "studio">(
-    "discovery"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "discovery" | "studio" | "readiness"
+  >("discovery");
+  const [readinessBefore, setReadinessBefore] =
+    useState<ReadinessReport | null>(null);
+  const [readinessAfter, setReadinessAfter] =
+    useState<ReadinessReport | null>(null);
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [recommendations, setRecommendations] = useState<
     CareerRecommendation[]
@@ -55,6 +65,18 @@ export default function App() {
   const [prereqDialogOpen, setPrereqDialogOpen] = useState(false);
   const [missingPrereqs, setMissingPrereqs] =
     useState<MissingPrerequisitesResult | null>(null);
+
+  // Sync client routing with browser Back/Forward buttons
+  useEffect(() => {
+    const onPopState = () => setCurrentPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function navigateTo(nextPath: string) {
+    window.history.pushState({}, "", nextPath);
+    setCurrentPath(nextPath);
+  }
 
   // Check if the Express backend is reachable when the page loads
   useEffect(() => {
@@ -261,6 +283,17 @@ export default function App() {
     requestAnimationFrame(() => setJumpTargetWeek(weekNumber));
   }
 
+  // Public Career Passport route (/career-passport/:slug) — no login required
+  if (currentPath.startsWith("/career-passport/")) {
+    const slug = currentPath.replace("/career-passport/", "").split("/")[0] || "aarav";
+    return (
+      <CareerPassportPage
+        slug={slug}
+        onBackToApp={() => navigateTo("/")}
+      />
+    );
+  }
+
   if (!inDemo) {
     return (
       <main className="min-h-screen flex items-center justify-center px-6">
@@ -348,6 +381,28 @@ export default function App() {
               >
                 Proof Challenge Studio
               </button>
+              <button
+                type="button"
+                aria-current={activeTab === "readiness" ? "page" : undefined}
+                onClick={() => setActiveTab("readiness")}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  activeTab === "readiness"
+                    ? "border-indigo-400 bg-indigo-500 text-white"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                Readiness Radar
+              </button>
+              <a
+                href="/career-passport/aarav"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/career-passport/aarav");
+                }}
+                className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 transition"
+              >
+                Career Passport ↗
+              </a>
             </nav>
 
             <button
@@ -369,7 +424,24 @@ export default function App() {
 
         {activeTab === "studio" ? (
           <main>
-            <ProofChallengeStudio />
+            <ProofChallengeStudio
+              onSubmissionEvaluated={(before, after) => {
+                setReadinessBefore(before);
+                setReadinessAfter(after);
+              }}
+              onOpenReadiness={() => setActiveTab("readiness")}
+              onOpenPassport={(slug) => navigateTo(`/career-passport/${slug}`)}
+            />
+          </main>
+        ) : activeTab === "readiness" ? (
+          <main>
+            <ReadinessRadar
+              readinessBefore={readinessBefore}
+              readinessAfter={readinessAfter}
+              onNavigateToPassport={(slug) =>
+                navigateTo(`/career-passport/${slug}`)
+              }
+            />
           </main>
         ) : (
         <main className="space-y-8">

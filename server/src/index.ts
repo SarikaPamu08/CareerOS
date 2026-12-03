@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   parseWeeklyHours,
   scoreAllCareers,
+  scoreCareerFit,
   type CareerPath,
   type StudentProfile,
 } from "../services/recommendation.js";
@@ -34,6 +35,15 @@ import {
   stripControlChars,
   type SkillStatusOutcome,
 } from "../services/skillStatus.js";
+import {
+  calculateReadiness,
+  type ReadinessReport,
+  type SubmissionForReadiness,
+} from "../services/readiness.js";
+import {
+  buildPublicPassport,
+  type PassportSubmissionInput,
+} from "../services/passport.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -207,6 +217,8 @@ interface StoredSubmissionRecord {
   submissionId: string;
   submittedAt: string;
   sessionId: string;
+  challengeTitle: string;
+  targetCareers: string[];
   submission: SubmissionPayload;
   evaluation: EvaluationResult;
   skillStatuses: SkillStatusOutcome[];
@@ -217,6 +229,54 @@ const submissionsStore: StoredSubmissionRecord[] = [];
 const submissionRateLimitMap = new Map<string, number[]>();
 const SUBMISSION_LIMIT_PER_MINUTE = 5;
 const RATE_LIMIT_WINDOW_MS = 60_000;
+
+function toReadinessSubmissions(
+  records: StoredSubmissionRecord[]
+): SubmissionForReadiness[] {
+  return records.map((rec) => ({
+    challengeId: rec.submission.challengeId,
+    challengeTitle: rec.challengeTitle,
+    targetCareers: rec.targetCareers,
+    overallScore: rec.evaluation.overallScore,
+    isAccepted: rec.evaluation.overallScore >= 40,
+    skillStatuses: rec.skillStatuses,
+  }));
+}
+
+function computeCurrentReadiness(careerId?: string): {
+  report: ReadinessReport;
+  career: CareerPath;
+  aarav: DemoStudentSeedFile;
+} {
+  const aarav = loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
+  const careersSeed = loadJsonFile<CareersSeedFile>("careers.json");
+  const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
+    "roadmap-templates.json"
+  );
+
+  const chosenId = careerId || activeRoadmap?.careerId || "data-analyst";
+  const career =
+    careersSeed.careers.find((c) => c.id === chosenId) ??
+    careersSeed.careers[0];
+
+  const fit = scoreCareerFit(aarav, career);
+  const template = templatesFile.templates.find(
+    (t) => t.careerId === career.id
+  );
+  const studentWeeklyHours =
+    activeRoadmap?.weeklyHours ?? parseWeeklyHours(aarav.hoursPerWeek);
+  const roadmapBaseWeeklyHours = template?.baseWeeklyHours ?? 7;
+
+  const report = calculateReadiness({
+    career,
+    interestFactor: fit.factors.interestOverlap,
+    studentWeeklyHours,
+    roadmapBaseWeeklyHours,
+    submissions: toReadinessSubmissions(submissionsStore),
+  });
+
+  return { report, career, aarav };
+}
 
 function checkSubmissionRateLimit(sessionId: string): {
   allowed: boolean;
@@ -644,6 +704,8 @@ app.post("/api/submissions", async (req, res) => {
       return;
     }
 
+    const readinessBefore = computeCurrentReadiness().report;
+
     const evaluation = await evaluateSubmission(challenge, parsed.data);
     const skillStatuses = evaluateSkillStatuses({
       requiredSkills: challenge.requiredSkills,
@@ -658,12 +720,15 @@ app.post("/api/submissions", async (req, res) => {
       submissionId: crypto.randomUUID(),
       submittedAt: new Date().toISOString(),
       sessionId,
+      challengeTitle: challenge.title,
+      targetCareers: ["data-analyst"],
       submission: parsed.data,
       evaluation,
       skillStatuses,
     };
 
     submissionsStore.push(record);
+    const readinessAfter = computeCurrentReadiness().report;
 
     res.status(201).json({
       ok: true,
@@ -675,6 +740,9 @@ app.post("/api/submissions", async (req, res) => {
         submission: record.submission,
         evaluation: record.evaluation,
         skillStatuses: record.skillStatuses,
+        readinessBefore,
+        readinessAfter,
+        passportPath: "/career-passport/aarav",
       },
       error: null,
     });
@@ -684,6 +752,86 @@ app.post("/api/submissions", async (req, res) => {
       ok: false,
       data: null,
       error: "Failed to evaluate submission. Please try again.",
+    });
+  }
+});
+
+// Step 5: Returns overall readiness score plus the 5 component explanations
+app.get("/api/readiness", (req, res) => {
+  try {
+    const careerIdParam =
+      typeof req.query.careerId === "string" && req.query.careerId.trim()
+        ? req.query.careerId.trim()
+        : undefined;
+
+    const { report } = computeCurrentReadiness(careerIdParam);
+    res.json({
+      ok: true,
+      data: report,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[readiness] Failed to compute readiness:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to compute readiness report.",
+    });
+  }
+});
+
+// Step 5: Public Career Passport (no login, returns ONLY public fields)
+app.get("/api/passport/:slug", async (req, res) => {
+  const slug = req.params.slug?.trim().toLowerCase();
+  if (slug !== "aarav") {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: `Career Passport "${req.params.slug}" not found.`,
+    });
+    return;
+  }
+
+  try {
+    const { report, career, aarav } = computeCurrentReadiness();
+    const passportSubmissions: PassportSubmissionInput[] = submissionsStore.map(
+      (rec) => ({
+        challengeId: rec.submission.challengeId,
+        challengeTitle: rec.challengeTitle,
+        targetCareers: rec.targetCareers,
+        overallScore: rec.evaluation.overallScore,
+        isAccepted: rec.evaluation.overallScore >= 40,
+        skillStatuses: rec.skillStatuses,
+        summary: rec.evaluation.summary,
+        assessmentLabel: rec.evaluation.assessmentLabel,
+        confidence: rec.evaluation.confidence,
+        githubRepoUrl: rec.submission.githubRepoUrl,
+        liveDemoUrl: rec.submission.liveDemoUrl,
+        demonstratedSkills: rec.evaluation.demonstratedSkills,
+      })
+    );
+
+    const passport = await buildPublicPassport({
+      slug: "aarav",
+      student: aarav,
+      chosenPath: career.title,
+      readiness: report,
+      submissions: passportSubmissions,
+      roadmapClaimedSkills: activeRoadmap?.claimedSkills ?? [],
+      coreSkills: career.coreSkills,
+    });
+
+    res.json({
+      ok: true,
+      data: passport,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[passport] Failed to build Career Passport:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to build Career Passport.",
     });
   }
 });

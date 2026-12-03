@@ -1,3 +1,5 @@
+import type { ReadinessReport } from "./readiness.ts";
+
 // TypeScript interfaces for Step 4 Proof Challenge Studio and AI evaluation results
 
 export interface RubricCriterion {
@@ -83,5 +85,8 @@ export interface SubmissionResponseData {
   };
   evaluation: EvaluationResult;
   skillStatuses: SkillStatusOutcome[];
+  readinessBefore?: ReadinessReport;
+  readinessAfter?: ReadinessReport;
+  passportPath?: string;
 }
 

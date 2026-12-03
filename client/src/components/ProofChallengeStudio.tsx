@@ -6,6 +6,7 @@ import type {
   SubmissionResponseData,
 } from "../types/challenge.ts";
 import type { ApiEnvelope } from "../types/roadmap.ts";
+import type { ReadinessReport } from "../types/readiness.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
 
 // Get or create a stable per-tab session ID for rate limiting POST /api/submissions
@@ -52,7 +53,20 @@ function getSkillStatusBadge(status: ProofSkillStatus): {
   };
 }
 
-export function ProofChallengeStudio() {
+interface ProofChallengeStudioProps {
+  onSubmissionEvaluated?: (
+    before: ReadinessReport | null,
+    after: ReadinessReport | null
+  ) => void;
+  onOpenReadiness?: () => void;
+  onOpenPassport?: (slug: string) => void;
+}
+
+export function ProofChallengeStudio({
+  onSubmissionEvaluated,
+  onOpenReadiness,
+  onOpenPassport,
+}: ProofChallengeStudioProps = {}) {
   const [challenges, setChallenges] = useState<ChallengeDefinition[]>([]);
   const [demoNotice, setDemoNotice] = useState<string>("");
   const [selectedId, setSelectedId] = useState<string>("");
@@ -173,6 +187,10 @@ export function ProofChallengeStudio() {
       }
 
       setResult(payload.data);
+      onSubmissionEvaluated?.(
+        payload.data.readinessBefore ?? null,
+        payload.data.readinessAfter ?? null
+      );
     } catch (error) {
       setSubmitError(
         error instanceof Error
@@ -713,6 +731,55 @@ export function ProofChallengeStudio() {
               </p>
             </div>
           </div>
+
+          {/* Step 5: Readiness Before / After & Public Career Passport link */}
+          {result.readinessBefore && result.readinessAfter && (
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
+                  Readiness Updated (Before → After)
+                </p>
+                <p className="text-sm text-slate-100">
+                  <strong>{result.readinessBefore.totalScore}%</strong> →{" "}
+                  <strong>{result.readinessAfter.totalScore}%</strong> (
+                  {result.readinessAfter.totalScore -
+                    result.readinessBefore.totalScore >=
+                  0
+                    ? `+${result.readinessAfter.totalScore - result.readinessBefore.totalScore}`
+                    : result.readinessAfter.totalScore -
+                      result.readinessBefore.totalScore}
+                  % change) — {result.readinessAfter.explanation}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenReadiness && (
+                  <button
+                    type="button"
+                    onClick={onOpenReadiness}
+                    className="rounded-lg border border-emerald-400/50 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition cursor-pointer"
+                  >
+                    View Readiness Radar
+                  </button>
+                )}
+                <a
+                  href={result.passportPath ?? "/career-passport/aarav"}
+                  onClick={(e) => {
+                    if (onOpenPassport) {
+                      e.preventDefault();
+                      onOpenPassport("aarav");
+                    }
+                  }}
+                  className="rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition"
+                >
+                  Open Career Passport →
+                </a>
+              </div>
+            </div>
+          )}
 
           {/* Updated Skill Statuses */}
           <div className="space-y-2">
