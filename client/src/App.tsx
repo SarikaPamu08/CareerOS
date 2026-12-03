@@ -23,6 +23,7 @@ import type {
   TaskStatus,
 } from "./types/roadmap.ts";
 import type { ReadinessReport } from "./types/readiness.ts";
+import { readJsonSafely } from "./utils/safeFetchJson.ts";
 
 interface HealthStatus {
   status: string;
@@ -85,9 +86,9 @@ export default function App() {
   // Check if the Express backend is reachable when the page loads
   useEffect(() => {
     fetch("/api/health")
-      .then((res) => {
-        if (!res.ok) throw new Error("Health check failed");
-        return res.json() as Promise<HealthStatus>;
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Health check failed (HTTP ${res.status})`);
+        return readJsonSafely<HealthStatus>(res);
       })
       .then((data) => setHealth(data))
       .catch(() => setHealthError(true));
@@ -102,9 +103,11 @@ export default function App() {
       if (!student) {
         const studentRes = await fetch("/api/demo/student");
         if (!studentRes.ok) {
-          throw new Error("Could not load Aarav's demo profile.");
+          throw new Error(
+            `Could not load Aarav's demo profile (HTTP ${studentRes.status}).`
+          );
         }
-        const studentData = (await studentRes.json()) as StudentProfile;
+        const studentData = await readJsonSafely<StudentProfile>(studentRes);
         setStudent(studentData);
       }
 
@@ -114,18 +117,18 @@ export default function App() {
         body: JSON.stringify({ studentId: "aarav" }),
       });
 
+      const discoveryData = await readJsonSafely<
+        DiscoveryResponse & { error?: string }
+      >(discoveryRes);
       if (!discoveryRes.ok) {
-        const errBody = (await discoveryRes.json().catch(() => null)) as {
-          error?: string;
-        } | null;
         throw new Error(
-          errBody?.error || "Failed to generate career discovery results."
+          discoveryData?.error ||
+            `Failed to generate career discovery results (HTTP ${discoveryRes.status}).`
         );
       }
 
-      const data = (await discoveryRes.json()) as DiscoveryResponse;
-      setStudent(data.student);
-      setRecommendations(data.recommendations);
+      setStudent(discoveryData.student);
+      setRecommendations(discoveryData.recommendations);
     } catch (error) {
       setDiscoveryError(
         error instanceof Error
@@ -154,7 +157,8 @@ export default function App() {
         body: JSON.stringify({ careerId: career.id }),
       });
 
-      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<PersonalizedRoadmap>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to build personalized roadmap.");
       }
@@ -183,7 +187,8 @@ export default function App() {
         body: JSON.stringify({ bypassPrerequisites }),
       });
 
-      const payload = (await res.json()) as ApiEnvelope<StartWeek5Response>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<StartWeek5Response>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(
           payload.error || "Failed to check Week 5 prerequisites."
@@ -237,7 +242,8 @@ export default function App() {
         body: JSON.stringify({ status: nextStatus }),
       });
 
-      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<PersonalizedRoadmap>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to update task.");
       }
@@ -267,7 +273,8 @@ export default function App() {
         body: JSON.stringify({ weeklyHours, currentWeek }),
       });
 
-      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<PersonalizedRoadmap>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to update weekly hours.");
       }

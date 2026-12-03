@@ -5,6 +5,7 @@ import type {
   PublicCareerPassport,
 } from "../types/readiness.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 interface CareerPassportPageProps {
   slug: string;
@@ -69,7 +70,8 @@ export function CareerPassportPage({
     setError(null);
     try {
       const res = await fetch(`/api/passport/${encodeURIComponent(slug)}`);
-      const payload = (await res.json()) as ApiEnvelope<PublicCareerPassport>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<PublicCareerPassport>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Career Passport not found.");
       }

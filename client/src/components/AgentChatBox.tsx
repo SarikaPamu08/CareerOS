@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { ApiEnvelope } from "../types/roadmap.ts";
 import type { AgentChatResponse } from "../types/step6.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 interface ChatMessage {
   id: string;
@@ -55,7 +56,7 @@ export function AgentChatBox() {
         body: JSON.stringify({ message: trimmed }),
       });
 
-      const payload = (await res.json()) as ApiEnvelope<AgentChatResponse>;
+      const payload = await readJsonSafely<ApiEnvelope<AgentChatResponse>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Chat request failed.");
       }

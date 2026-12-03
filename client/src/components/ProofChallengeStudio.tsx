@@ -8,6 +8,7 @@ import type {
 import type { ApiEnvelope } from "../types/roadmap.ts";
 import type { ReadinessReport } from "../types/readiness.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 // Get or create a stable per-tab session ID for rate limiting POST /api/submissions
 function getSessionId(): string {
@@ -95,7 +96,7 @@ export function ProofChallengeStudio({
     setChallengesError(null);
     try {
       const res = await fetch("/api/challenges");
-      const payload = (await res.json()) as ApiEnvelope<ChallengesPayload>;
+      const payload = await readJsonSafely<ApiEnvelope<ChallengesPayload>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to load proof challenges.");
       }
@@ -178,7 +179,7 @@ export function ProofChallengeStudio({
       });
 
       const payload =
-        (await res.json()) as ApiEnvelope<SubmissionResponseData>;
+        await readJsonSafely<ApiEnvelope<SubmissionResponseData>>(res);
 
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(

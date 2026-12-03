@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ApiEnvelope } from "../types/roadmap.ts";
 import type { ReadinessComponent, ReadinessReport } from "../types/readiness.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 interface ReadinessRadarProps {
   readinessBefore: ReadinessReport | null;
@@ -55,7 +56,7 @@ export function ReadinessRadar({
     setError(null);
     try {
       const res = await fetch("/api/readiness");
-      const payload = (await res.json()) as ApiEnvelope<ReadinessReport>;
+      const payload = await readJsonSafely<ApiEnvelope<ReadinessReport>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to load readiness report.");
       }

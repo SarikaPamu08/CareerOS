@@ -6,6 +6,7 @@ import type {
   WeeklyActionStatus,
   WeeklyPlan,
 } from "../types/step6.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 interface WeeklyPlanAndFeedProps {
   refreshKey: number;
@@ -58,9 +59,9 @@ export function WeeklyPlanAndFeed({
         fetch("/api/weekly-plan"),
         fetch("/api/activity-feed"),
       ]);
-      const planJson = (await planRes.json()) as ApiEnvelope<WeeklyPlan>;
+      const planJson = await readJsonSafely<ApiEnvelope<WeeklyPlan>>(planRes);
       const feedJson =
-        (await feedRes.json()) as ApiEnvelope<ActivityFeedPayload>;
+        await readJsonSafely<ApiEnvelope<ActivityFeedPayload>>(feedRes);
 
       if (!planRes.ok || !planJson.ok || !planJson.data) {
         throw new Error(planJson.error || "Failed to load weekly plan.");
@@ -99,7 +100,7 @@ export function WeeklyPlanAndFeed({
           body: JSON.stringify({ status: nextStatus }),
         }
       );
-      const payload = (await res.json()) as ApiEnvelope<WeeklyPlan>;
+      const payload = await readJsonSafely<ApiEnvelope<WeeklyPlan>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to update action.");
       }

@@ -5,6 +5,7 @@ import type {
   OpportunityMatchResult,
   OpportunityType,
 } from "../types/step6.ts";
+import { readJsonSafely } from "../utils/safeFetchJson.ts";
 
 interface OpportunitiesPanelProps {
   refreshKey: number;
@@ -36,7 +37,8 @@ export function OpportunitiesPanel({ refreshKey }: OpportunitiesPanelProps) {
           ? ""
           : `?type=${encodeURIComponent(typeFilter)}`;
       const res = await fetch(`/api/opportunities${query}`);
-      const payload = (await res.json()) as ApiEnvelope<OpportunitiesPayload>;
+      const payload =
+        await readJsonSafely<ApiEnvelope<OpportunitiesPayload>>(res);
       if (!res.ok || !payload.ok || !payload.data) {
         throw new Error(payload.error || "Failed to load opportunities.");
       }

@@ -55,38 +55,29 @@ import {
   type WeeklyPlan,
 } from "../services/weeklyPlan.js";
 import { answerScopedAgentChat } from "../services/agentChat.js";
+// Import JSON seed files directly so serverless bundlers (Vercel) always include them
+import careersSeedJson from "../data/careers.json" with { type: "json" };
+import studentAaravSeedJson from "../data/student-aarav.json" with { type: "json" };
+import roadmapTemplatesSeedJson from "../data/roadmap-templates.json" with { type: "json" };
+import challengesSeedJson from "../data/challenges.json" with { type: "json" };
+import opportunitiesSeedJson from "../data/opportunities.json" with { type: "json" };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Load root .env file regardless of whether running via tsx (src/) or compiled JS (dist/src/)
-for (const candidate of [
-  path.resolve(__dirname, "../../.env"),
-  path.resolve(__dirname, "../../../.env"),
-]) {
-  if (fs.existsSync(candidate)) {
-    dotenv.config({ path: candidate });
-    break;
-  }
-}
-
-// Resolve server/data directory reliably in both dev and compiled build
-function resolveDataDir(): string {
+// Load root .env file only in local environments (Vercel injects env vars directly)
+if (!process.env.VERCEL) {
   for (const candidate of [
-    path.resolve(__dirname, "../data"),
-    path.resolve(__dirname, "../../data"),
-    path.resolve(process.cwd(), "data"),
-    path.resolve(process.cwd(), "server/data"),
+    path.resolve(__dirname, "../../.env"),
+    path.resolve(__dirname, "../../../.env"),
   ]) {
     if (fs.existsSync(candidate)) {
-      return candidate;
+      dotenv.config({ path: candidate });
+      break;
     }
   }
-  throw new Error("Could not locate server/data directory");
 }
 
-const DATA_DIR = resolveDataDir();
-
-// Resolve built React client directory (client/dist) for single-service deployment
+// Resolve built React client directory (client/dist) for local single-service mode
 function resolveClientDistDir(): string | null {
   for (const candidate of [
     path.resolve(__dirname, "../../../client/dist"), // from compiled server/dist/src/index.js
@@ -101,10 +92,11 @@ function resolveClientDistDir(): string | null {
   return null;
 }
 
-function loadJsonFile<T>(filename: string): T {
-  const filePath = path.join(DATA_DIR, filename);
-  return JSON.parse(fs.readFileSync(filePath, "utf-8")) as T;
-}
+const careersSeed = careersSeedJson as CareersSeedFile;
+const aaravSeed = studentAaravSeedJson as DemoStudentSeedFile;
+const templatesFile = roadmapTemplatesSeedJson as RoadmapTemplatesSeedFile;
+const challengesSeed = challengesSeedJson as ChallengesSeedFile;
+const oppsFile = opportunitiesSeedJson as OpportunitiesSeedFile;
 
 interface CareersSeedFile {
   _demoNotice: string;
@@ -294,11 +286,7 @@ function computeCurrentReadiness(careerId?: string): {
   career: CareerPath;
   aarav: DemoStudentSeedFile;
 } {
-  const aarav = loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
-  const careersSeed = loadJsonFile<CareersSeedFile>("careers.json");
-  const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
-    "roadmap-templates.json"
-  );
+  const aarav = aaravSeed;
 
   const chosenId = careerId || activeRoadmap?.careerId || "data-analyst";
   const career =
@@ -416,7 +404,6 @@ function computeOpportunityMatches(careerId?: string): {
   demoNotice: string;
 } {
   const { career, aarav } = computeCurrentReadiness(careerId);
-  const oppsFile = loadJsonFile<OpportunitiesSeedFile>("opportunities.json");
   const effectiveStudent: StudentProfile = activeRoadmap
     ? { ...aarav, hoursPerWeek: `${activeRoadmap.weeklyHours} hrs/week` }
     : aarav;
@@ -506,8 +493,7 @@ app.get("/api/health", (_req, res) => {
 
 // Returns Aarav's DEMO DATA seed profile so the UI can display it right away
 app.get("/api/demo/student", (_req, res) => {
-  const aarav = loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
-  res.json(aarav);
+  res.json(aaravSeed);
 });
 
 // Scores the 3 seeded careers deterministically, then enriches each with a Gemini explanation
@@ -522,10 +508,7 @@ app.post("/api/discovery", async (req, res) => {
   }
 
   try {
-    const careersSeed = loadJsonFile<CareersSeedFile>("careers.json");
-    const student: StudentProfile =
-      parsedBody.data.student ??
-      loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
+    const student: StudentProfile = parsedBody.data.student ?? aaravSeed;
 
     // Step 1: Pure deterministic fit scoring (no LLM)
     const fitResults = scoreAllCareers(student, careersSeed.careers);
@@ -579,9 +562,6 @@ app.post("/api/roadmap", (req, res) => {
   }
 
   try {
-    const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
-      "roadmap-templates.json"
-    );
     const template = templatesFile.templates.find(
       (t) => t.careerId === parsed.data.careerId
     );
@@ -595,8 +575,7 @@ app.post("/api/roadmap", (req, res) => {
       return;
     }
 
-    const aarav = loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
-    const defaultHours = parseWeeklyHours(aarav.hoursPerWeek);
+    const defaultHours = parseWeeklyHours(aaravSeed.hoursPerWeek);
     const weeklyHours = parsed.data.weeklyHours ?? defaultHours;
     const currentWeek = parsed.data.currentWeek ?? 1;
 
@@ -698,9 +677,6 @@ app.patch("/api/roadmap/availability", (req, res) => {
   }
 
   try {
-    const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
-      "roadmap-templates.json"
-    );
     const template = templatesFile.templates.find(
       (t) => t.careerId === activeRoadmap?.careerId
     );
@@ -810,26 +786,19 @@ app.post("/api/roadmap/week5/start", (req, res) => {
 });
 
 // Step 4: Return the 3 Data Analyst Proof Challenges (DEMO DATA)
-app.get("/api/challenges", (_req, res) => {
-  try {
-    const challengesSeed = loadJsonFile<ChallengesSeedFile>("challenges.json");
-    res.json({
-      ok: true,
-      data: {
-        demoNotice: challengesSeed._demoNotice,
-        challenges: challengesSeed.challenges,
-      },
-      error: null,
-    });
-  } catch (error) {
-    console.error("[challenges] Failed to load challenges:", error);
-    res.status(500).json({
-      ok: false,
-      data: null,
-      error: "Failed to load proof challenges.",
-    });
-  }
-});
+function handleGetChallenges(_req: express.Request, res: express.Response) {
+  res.json({
+    ok: true,
+    data: {
+      demoNotice: challengesSeed._demoNotice,
+      challenges: challengesSeed.challenges,
+    },
+    error: null,
+  });
+}
+
+app.get("/api/challenges", handleGetChallenges);
+app.get("/api/proof-challenges", handleGetChallenges);
 
 // Step 4: Rate-limited (5/min/session) submission evaluation & in-memory storage
 app.post("/api/submissions", async (req, res) => {
@@ -862,7 +831,6 @@ app.post("/api/submissions", async (req, res) => {
   }
 
   try {
-    const challengesSeed = loadJsonFile<ChallengesSeedFile>("challenges.json");
     const challenge = challengesSeed.challenges.find(
       (c) => c.id === parsed.data.challengeId
     );
@@ -1230,21 +1198,34 @@ app.use("/api", (_req, res) => {
   });
 });
 
-// Serve built React files in production (and when client/dist is built for local single-service testing)
-const clientDistDir = resolveClientDistDir();
-const isProduction = process.env.NODE_ENV === "production";
+// Return JSON errors for unexpected runtime exceptions on API routes
+app.use(
+  (
+    err: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    console.error("[server] Unhandled error:", err);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Unexpected server error. Please try again.",
+    });
+  }
+);
 
-if (clientDistDir) {
-  app.use(express.static(clientDistDir));
+// Serve built React files in local single-service mode (outside Vercel's multi-service runtime)
+if (!process.env.VERCEL) {
+  const clientDistDir = resolveClientDistDir();
+  if (clientDistDir) {
+    app.use(express.static(clientDistDir));
 
-  // Send index.html for all non-API GET routes so /career-passport/:slug works on refresh
-  app.get("*", (_req, res) => {
-    res.sendFile(path.join(clientDistDir, "index.html"));
-  });
-} else if (isProduction) {
-  console.warn(
-    "[server] NODE_ENV=production, but client/dist/index.html was not found. Run `npm run build` first."
-  );
+    // Send index.html for all non-API GET routes so /career-passport/:slug works on refresh
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(clientDistDir, "index.html"));
+    });
+  }
 }
 
 // Export the Express app instance for Vercel's Express runtime
