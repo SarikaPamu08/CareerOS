@@ -44,6 +44,17 @@ import {
   buildPublicPassport,
   type PassportSubmissionInput,
 } from "../services/passport.js";
+import {
+  matchOpportunities,
+  type OpportunityDefinition,
+  type OpportunityMatchResult,
+} from "../services/matching.js";
+import {
+  generateWeeklyPlan,
+  type WeeklyActionStatus,
+  type WeeklyPlan,
+} from "../services/weeklyPlan.js";
+import { answerScopedAgentChat } from "../services/agentChat.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -96,6 +107,11 @@ interface RoadmapTemplatesSeedFile {
 interface ChallengesSeedFile {
   _demoNotice: string;
   challenges: ChallengeDefinition[];
+}
+
+interface OpportunitiesSeedFile {
+  _demoNotice: string;
+  opportunities: OpportunityDefinition[];
 }
 
 // Request validation schemas using Zod
@@ -154,6 +170,20 @@ const UpdateAvailabilitySchema = z.object({
 
 const StartWeek5Schema = z.object({
   bypassPrerequisites: z.boolean().optional(),
+});
+
+// Step 6: Zod schemas for weekly plan actions and scoped chat
+const UpdateWeeklyActionSchema = z.object({
+  status: z.enum(["pending", "completed", "dismissed", "deferred"]),
+});
+
+const AgentChatRequestSchema = z.object({
+  message: z
+    .string()
+    .transform((val) => stripControlChars(val).trim())
+    .refine((val) => val.length >= 1 && val.length <= 500, {
+      message: "Chat message must be between 1 and 500 characters.",
+    }),
 });
 
 // Step 4: Submission validation with control-character stripping and http/https URL checks
@@ -305,6 +335,126 @@ function checkSubmissionRateLimit(sessionId: string): {
 // In-memory roadmap state for the demo session
 let activeRoadmap: PersonalizedRoadmap | null = null;
 
+// Step 6: In-memory activity feed, weekly plan overrides, and chat rate limiter
+export interface ActivityFeedEvent {
+  id: string;
+  timestamp: string;
+  eventType:
+    | "submission_evaluated"
+    | "skills_artifact_backed"
+    | "top_gap_changed"
+    | "opportunities_rematched"
+    | "weekly_plan_regenerated";
+  message: string;
+}
+
+const activityFeedStore: ActivityFeedEvent[] = [];
+const weeklyPlanStatusOverrides: Record<string, WeeklyActionStatus> = {};
+let lastTopGapKey: string | null = null;
+let cachedOpportunities: OpportunityMatchResult[] = [];
+let cachedWeeklyPlan: WeeklyPlan | null = null;
+
+const chatRateLimitMap = new Map<string, number[]>();
+const CHAT_LIMIT_PER_MINUTE = 10;
+
+function checkChatRateLimit(sessionId: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const recent = (chatRateLimitMap.get(sessionId) ?? []).filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+  );
+  if (recent.length >= CHAT_LIMIT_PER_MINUTE) {
+    const oldest = recent[0];
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldest)) / 1000)
+    );
+    chatRateLimitMap.set(sessionId, recent);
+    return { allowed: false, retryAfterSeconds };
+  }
+  recent.push(now);
+  chatRateLimitMap.set(sessionId, recent);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+function logActivityEvent(
+  eventType: ActivityFeedEvent["eventType"],
+  message: string
+): void {
+  activityFeedStore.unshift({
+    id: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+    eventType,
+    message,
+  });
+  // Keep latest 50 events in memory (API returns latest 10)
+  if (activityFeedStore.length > 50) {
+    activityFeedStore.length = 50;
+  }
+}
+
+function computeOpportunityMatches(careerId?: string): {
+  matches: OpportunityMatchResult[];
+  demoNotice: string;
+} {
+  const { career, aarav } = computeCurrentReadiness(careerId);
+  const oppsFile = loadJsonFile<OpportunitiesSeedFile>("opportunities.json");
+  const effectiveStudent: StudentProfile = activeRoadmap
+    ? { ...aarav, hoursPerWeek: `${activeRoadmap.weeklyHours} hrs/week` }
+    : aarav;
+
+  const matches = matchOpportunities({
+    student: effectiveStudent,
+    chosenCareerId: career.id,
+    submissions: toReadinessSubmissions(submissionsStore),
+    opportunities: oppsFile.opportunities,
+  });
+
+  return { matches, demoNotice: oppsFile._demoNotice };
+}
+
+function refreshDerivedState(reason: string, logMatchAndPlan = true): {
+  readiness: ReadinessReport;
+  matches: OpportunityMatchResult[];
+  weeklyPlan: WeeklyPlan;
+} {
+  const { report } = computeCurrentReadiness();
+  const { matches } = computeOpportunityMatches();
+  const plan = generateWeeklyPlan({
+    readiness: report,
+    roadmap: activeRoadmap,
+    opportunities: matches,
+    statusOverrides: weeklyPlanStatusOverrides,
+  });
+
+  if (lastTopGapKey && lastTopGapKey !== plan.topReadinessGap.key) {
+    logActivityEvent(
+      "top_gap_changed",
+      `Top readiness gap shifted to ${plan.topReadinessGap.label} (${plan.topReadinessGap.value}%).`
+    );
+  }
+  lastTopGapKey = plan.topReadinessGap.key;
+
+  cachedOpportunities = matches;
+  cachedWeeklyPlan = plan;
+
+  if (logMatchAndPlan) {
+    const topMatch = matches[0];
+    logActivityEvent(
+      "opportunities_rematched",
+      `Opportunities re-matched (${reason}); top match: ${topMatch?.title ?? "N/A"} (${topMatch?.fitScore ?? 0}%).`
+    );
+    logActivityEvent(
+      "weekly_plan_regenerated",
+      `Weekly plan regenerated (${reason}) prioritizing ${plan.topReadinessGap.label}.`
+    );
+  }
+
+  return { readiness: report, matches, weeklyPlan: plan };
+}
+
 function collectTaskStatuses(
   roadmap: PersonalizedRoadmap
 ): Record<string, TaskStatus> {
@@ -435,6 +585,7 @@ app.post("/api/roadmap", (req, res) => {
     const currentWeek = parsed.data.currentWeek ?? 1;
 
     activeRoadmap = adaptRoadmapToStudent(template, weeklyHours, currentWeek);
+    refreshDerivedState("roadmap created");
 
     res.status(201).json({
       ok: true,
@@ -498,6 +649,9 @@ app.patch("/api/roadmap/tasks/:id", (req, res) => {
   }
 
   activeRoadmap = updated.roadmap;
+  refreshDerivedState(
+    `task ${parsedParams.data.id} marked ${parsedBody.data.status}`
+  );
 
   res.json({
     ok: true,
@@ -558,6 +712,7 @@ app.patch("/api/roadmap/availability", (req, res) => {
         claimedSkills: activeRoadmap.claimedSkills,
       }
     );
+    refreshDerivedState("weekly availability updated");
 
     res.json({
       ok: true,
@@ -625,6 +780,7 @@ app.post("/api/roadmap/week5/start", (req, res) => {
       week5ChallengeStarted: true,
     };
   }
+  refreshDerivedState("Week 5 prerequisite check");
 
   res.json({
     ok: true,
@@ -730,6 +886,27 @@ app.post("/api/submissions", async (req, res) => {
     submissionsStore.push(record);
     const readinessAfter = computeCurrentReadiness().report;
 
+    // Log submission evaluation and any newly artifact-backed/verified skills
+    logActivityEvent(
+      "submission_evaluated",
+      `Evaluated "${challenge.title}" (${evaluation.overallScore}/100, ${evaluation.assessmentLabel}).`
+    );
+
+    const backedSkills = skillStatuses
+      .filter(
+        (s) =>
+          s.status === "artifact-backed" || s.status === "evidence-verified"
+      )
+      .map((s) => `${s.skill} (${s.status})`);
+    if (backedSkills.length > 0) {
+      logActivityEvent(
+        "skills_artifact_backed",
+        `Skills backed by proof: ${backedSkills.join(", ")}.`
+      );
+    }
+
+    const derived = refreshDerivedState(`submission "${challenge.title}"`);
+
     res.status(201).json({
       ok: true,
       data: {
@@ -742,6 +919,7 @@ app.post("/api/submissions", async (req, res) => {
         skillStatuses: record.skillStatuses,
         readinessBefore,
         readinessAfter,
+        weeklyPlan: derived.weeklyPlan,
         passportPath: "/career-passport/aarav",
       },
       error: null,
@@ -832,6 +1010,197 @@ app.get("/api/passport/:slug", async (req, res) => {
       ok: false,
       data: null,
       error: "Failed to build Career Passport.",
+    });
+  }
+});
+
+// Step 6: Ranked opportunity matches with optional ?type= filter
+app.get("/api/opportunities", (req, res) => {
+  try {
+    const typeParam =
+      typeof req.query.type === "string" && req.query.type.trim()
+        ? req.query.type.trim().toLowerCase()
+        : undefined;
+
+    const validTypes = [
+      "internship",
+      "hackathon",
+      "micro-internship",
+      "workshop",
+    ];
+    if (typeParam && !validTypes.includes(typeParam)) {
+      res.status(400).json({
+        ok: false,
+        data: null,
+        error: `Invalid type filter "${typeParam}". Expected one of: ${validTypes.join(", ")}.`,
+      });
+      return;
+    }
+
+    const { matches, demoNotice } = computeOpportunityMatches();
+    cachedOpportunities = matches;
+
+    const filtered = typeParam
+      ? matches.filter((m) => m.type === typeParam)
+      : matches;
+
+    res.json({
+      ok: true,
+      data: {
+        demoNotice,
+        opportunities: filtered,
+      },
+      error: null,
+    });
+  } catch (error) {
+    console.error("[opportunities] Failed to match opportunities:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to compute opportunity matches.",
+    });
+  }
+});
+
+// Step 6: Current prioritized 3-5 item weekly plan
+app.get("/api/weekly-plan", (_req, res) => {
+  try {
+    const { weeklyPlan } = refreshDerivedState("plan fetched", false);
+    res.json({
+      ok: true,
+      data: weeklyPlan,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[weekly-plan] Failed to generate weekly plan:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to generate weekly plan.",
+    });
+  }
+});
+
+// Step 6: Complete, dismiss, or defer a weekly plan action and regenerate
+app.patch("/api/weekly-plan/actions/:id", (req, res) => {
+  const actionId = req.params.id?.trim();
+  if (!actionId) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: "Action id is required.",
+    });
+    return;
+  }
+
+  const parsed = UpdateWeeklyActionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsed.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  try {
+    const current = cachedWeeklyPlan ?? refreshDerivedState("initial", false).weeklyPlan;
+    const exists = current.actions.some((a) => a.id === actionId);
+    if (!exists) {
+      res.status(404).json({
+        ok: false,
+        data: null,
+        error: `Weekly plan action "${actionId}" not found.`,
+      });
+      return;
+    }
+
+    weeklyPlanStatusOverrides[actionId] = parsed.data.status;
+    const { weeklyPlan } = refreshDerivedState(
+      `action "${actionId}" marked ${parsed.data.status}`
+    );
+
+    res.json({
+      ok: true,
+      data: weeklyPlan,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[weekly-plan] Failed to update action:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to update weekly plan action.",
+    });
+  }
+});
+
+// Step 6: Latest 10 activity feed events
+app.get("/api/activity-feed", (_req, res) => {
+  res.json({
+    ok: true,
+    data: {
+      events: activityFeedStore.slice(0, 10),
+    },
+    error: null,
+  });
+});
+
+// Step 6: Scoped AI companion chat (rate-limited, strict context only)
+app.post("/api/agent/chat", async (req, res) => {
+  const rawSessionHeader = req.header("x-session-id");
+  const sessionId =
+    rawSessionHeader && rawSessionHeader.trim().length > 0
+      ? stripControlChars(rawSessionHeader).trim().slice(0, 80)
+      : req.ip || "demo-session";
+
+  const rateCheck = checkChatRateLimit(sessionId);
+  if (!rateCheck.allowed) {
+    res.setHeader("Retry-After", String(rateCheck.retryAfterSeconds));
+    res.status(429).json({
+      ok: false,
+      data: null,
+      error: `Chat rate limit exceeded (max 10 messages/minute). Wait ${rateCheck.retryAfterSeconds}s.`,
+    });
+    return;
+  }
+
+  const parsed = AgentChatRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsed.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  try {
+    const { aarav } = computeCurrentReadiness();
+    const { readiness, matches, weeklyPlan } = refreshDerivedState(
+      "chat context",
+      false
+    );
+
+    const chatResult = await answerScopedAgentChat({
+      userMessage: parsed.data.message,
+      student: aarav,
+      readiness,
+      weeklyPlan,
+      topOpportunities: matches.slice(0, 3),
+    });
+
+    res.json({
+      ok: true,
+      data: chatResult,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[agent-chat] Failed to answer chat message:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to process chat message.",
     });
   }
 });

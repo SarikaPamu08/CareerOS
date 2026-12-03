@@ -5,6 +5,7 @@ import type { ReadinessComponent, ReadinessReport } from "../types/readiness.ts"
 interface ReadinessRadarProps {
   readinessBefore: ReadinessReport | null;
   readinessAfter: ReadinessReport | null;
+  refreshKey: number;
   onNavigateToPassport: (slug: string) => void;
 }
 
@@ -42,6 +43,7 @@ function buildPolygonPoints(
 export function ReadinessRadar({
   readinessBefore,
   readinessAfter,
+  refreshKey,
   onNavigateToPassport,
 }: ReadinessRadarProps) {
   const [report, setReport] = useState<ReadinessReport | null>(readinessAfter);
@@ -69,7 +71,7 @@ export function ReadinessRadar({
 
   useEffect(() => {
     void fetchReadiness();
-  }, [readinessAfter]);
+  }, [readinessAfter, refreshKey]);
 
   if (isLoading) {
     return (

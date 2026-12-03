@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { AgentChatBox } from "./components/AgentChatBox.tsx";
 import { CareerCard } from "./components/CareerCard.tsx";
 import { CareerCardSkeleton } from "./components/CareerCardSkeleton.tsx";
 import { CareerPassportPage } from "./components/CareerPassportPage.tsx";
+import { OpportunitiesPanel } from "./components/OpportunitiesPanel.tsx";
 import { PrerequisiteDialog } from "./components/PrerequisiteDialog.tsx";
 import { ProofChallengeStudio } from "./components/ProofChallengeStudio.tsx";
 import { ReadinessRadar } from "./components/ReadinessRadar.tsx";
 import { RoadmapTimeline } from "./components/RoadmapTimeline.tsx";
 import { StudentProfileCard } from "./components/StudentProfileCard.tsx";
+import { WeeklyPlanAndFeed } from "./components/WeeklyPlanAndFeed.tsx";
 import type {
   CareerRecommendation,
   DiscoveryResponse,
@@ -37,8 +40,9 @@ export default function App() {
   // Demo discovery state
   const [inDemo, setInDemo] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "discovery" | "studio" | "readiness"
+    "discovery" | "studio" | "readiness" | "opportunities" | "plan"
   >("discovery");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [readinessBefore, setReadinessBefore] =
     useState<ReadinessReport | null>(null);
   const [readinessAfter, setReadinessAfter] =
@@ -157,6 +161,7 @@ export default function App() {
 
       setRoadmap(payload.data);
       setJumpTargetWeek(null);
+      setRefreshKey((k) => k + 1);
     } catch (error) {
       setRoadmapError(
         error instanceof Error ? error.message : "Unable to load roadmap."
@@ -186,6 +191,7 @@ export default function App() {
       }
 
       setRoadmap(payload.data.roadmap);
+      setRefreshKey((k) => k + 1);
 
       if (!payload.data.started && payload.data.missingPrerequisites.hasMissing) {
         setMissingPrereqs(payload.data.missingPrerequisites);
@@ -237,6 +243,7 @@ export default function App() {
       }
 
       setRoadmap(payload.data);
+      setRefreshKey((k) => k + 1);
     } catch (error) {
       setRoadmapError(
         error instanceof Error ? error.message : "Unable to update task."
@@ -266,6 +273,7 @@ export default function App() {
       }
 
       setRoadmap(payload.data);
+      setRefreshKey((k) => k + 1);
     } catch (error) {
       setRoadmapError(
         error instanceof Error
@@ -393,6 +401,30 @@ export default function App() {
               >
                 Readiness Radar
               </button>
+              <button
+                type="button"
+                aria-current={activeTab === "opportunities" ? "page" : undefined}
+                onClick={() => setActiveTab("opportunities")}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  activeTab === "opportunities"
+                    ? "border-indigo-400 bg-indigo-500 text-white"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                Opportunities
+              </button>
+              <button
+                type="button"
+                aria-current={activeTab === "plan" ? "page" : undefined}
+                onClick={() => setActiveTab("plan")}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  activeTab === "plan"
+                    ? "border-indigo-400 bg-indigo-500 text-white"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                Weekly Plan &amp; Chat
+              </button>
               <a
                 href="/career-passport/aarav"
                 onClick={(e) => {
@@ -428,6 +460,7 @@ export default function App() {
               onSubmissionEvaluated={(before, after) => {
                 setReadinessBefore(before);
                 setReadinessAfter(after);
+                setRefreshKey((k) => k + 1);
               }}
               onOpenReadiness={() => setActiveTab("readiness")}
               onOpenPassport={(slug) => navigateTo(`/career-passport/${slug}`)}
@@ -438,10 +471,23 @@ export default function App() {
             <ReadinessRadar
               readinessBefore={readinessBefore}
               readinessAfter={readinessAfter}
+              refreshKey={refreshKey}
               onNavigateToPassport={(slug) =>
                 navigateTo(`/career-passport/${slug}`)
               }
             />
+          </main>
+        ) : activeTab === "opportunities" ? (
+          <main>
+            <OpportunitiesPanel refreshKey={refreshKey} />
+          </main>
+        ) : activeTab === "plan" ? (
+          <main className="space-y-8">
+            <WeeklyPlanAndFeed
+              refreshKey={refreshKey}
+              onPlanChanged={() => setRefreshKey((k) => k + 1)}
+            />
+            <AgentChatBox />
           </main>
         ) : (
         <main className="space-y-8">
