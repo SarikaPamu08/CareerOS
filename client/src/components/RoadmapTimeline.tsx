@@ -16,6 +16,7 @@ interface RoadmapTimelineProps {
   ) => void;
   onChangeAvailability: (weeklyHours: number, currentWeek?: number) => void;
   onStartWeek5Challenge: () => void;
+  onOpenChallengeStudio: () => void;
 }
 
 // Accessible 8-week timeline: never hides/locks weeks, includes Jump to week, skip notes, and Week 5 check
@@ -30,6 +31,7 @@ export function RoadmapTimeline({
   onToggleTask,
   onChangeAvailability,
   onStartWeek5Challenge,
+  onOpenChallengeStudio,
 }: RoadmapTimelineProps) {
   const [hoursInput, setHoursInput] = useState(String(roadmap.weeklyHours));
   const [selectedJumpWeek, setSelectedJumpWeek] = useState(
@@ -384,9 +386,18 @@ export function RoadmapTimeline({
                   </div>
 
                   {roadmap.week5ChallengeStarted ? (
-                    <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
-                      ✓ Week 5 started
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+                        ✓ Week 5 started
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onOpenChallengeStudio}
+                        className="rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 transition cursor-pointer"
+                      >
+                        Open Proof Challenge Studio →
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"

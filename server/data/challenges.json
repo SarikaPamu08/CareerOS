@@ -1,0 +1,202 @@
+{
+  "_demoNotice": "DEMO DATA: Sample Data Analyst Proof Challenges created for the CareerOS hackathon demo. Dataset suggestions describe dataset types only (no external links).",
+  "challenges": [
+    {
+      "id": "data-cleaning-and-insight",
+      "title": "Data Cleaning and Insight",
+      "difficulty": "Beginner",
+      "estimatedDuration": "4-5 hours",
+      "problemStatement": "An Indian retail team exported 12,000 raw order rows into CSV, but the sheet contains duplicate order IDs, inconsistent city spellings, blank revenue cells, and mixed date formats. Clean the dataset reproducibly and surface 3 reliable business insights.",
+      "requiredSkills": [
+        "Excel",
+        "Python",
+        "Data Cleaning",
+        "Basic Statistics"
+      ],
+      "datasetSuggestion": "Use any public Indian e-commerce, retail orders, or consumer transactions CSV dataset (around 5,000-20,000 rows) that contains dates, categories, cities, quantities, and occasional missing or duplicate values.",
+      "deliverables": [
+        "Cleaned dataset CSV or reproducible Python/spreadsheet cleaning script",
+        "Short cleaning log listing every issue found and how you fixed it",
+        "3 concrete business insights backed by summary statistics (mean, median, share)"
+      ],
+      "submissionChecklist": [
+        "Removed or documented duplicate rows and invalid dates",
+        "Handled missing values explicitly instead of deleting rows silently",
+        "Included before-and-after row counts and sanity checks",
+        "Summarized insights in plain English for a non-technical manager"
+      ],
+      "evidenceTypesAccepted": [
+        "Public GitHub repository with script/notebook and README",
+        "Optional live web summary or hosted report URL",
+        "Written methodology and screenshot descriptions"
+      ],
+      "strongEvidenceExample": "GitHub repo with a Python/Excel cleaning log showing 12,040 -> 11,680 rows after removing 360 exact duplicate order IDs, standardizing 'Bengaluru'/'Bangalore', explaining why median order value (INR 640) differs from mean (INR 1,120), and linking 3 actionable regional findings.",
+      "weakEvidenceExample": "A repo with only an uncommented CSV file and a two-sentence note saying 'I cleaned the data in Excel and found sales grew.'",
+      "rubric": [
+        {
+          "name": "Spreadsheet & Data Audit Rigor",
+          "weight": 25,
+          "relatedSkills": ["Excel", "Data Cleaning"],
+          "zeroMarks": "No audit of duplicates, nulls, or formatting errors; no row counts provided.",
+          "halfMarks": "Mentions fixing some blanks or duplicates, but missing systematic before/after counts.",
+          "fullMarks": "Clear audit of duplicates, missing values, date/text standardization, and verified before/after row counts."
+        },
+        {
+          "name": "Reproducible Cleaning Workflow (Python/Excel)",
+          "weight": 25,
+          "relatedSkills": ["Python", "Data Cleaning"],
+          "zeroMarks": "No repeatable steps, formulas, or code explained or linked.",
+          "halfMarks": "Partial formulas or script shared, but lacks clear explanation of edge cases.",
+          "fullMarks": "Well-structured GitHub repo with reproducible Python/spreadsheet steps and clear reasoning for each rule."
+        },
+        {
+          "name": "Statistical Accuracy & Sanity Checks",
+          "weight": 25,
+          "relatedSkills": ["Basic Statistics"],
+          "zeroMarks": "No metrics or calculations included, or relies on obviously flawed totals.",
+          "halfMarks": "Basic averages/totals shown, but ignores outliers or skew.",
+          "fullMarks": "Uses mean, median, percentiles, or growth rates accurately and cross-checks numbers."
+        },
+        {
+          "name": "Actionable Plain-English Insights",
+          "weight": 25,
+          "relatedSkills": ["Basic Statistics", "Excel"],
+          "zeroMarks": "Lists numbers with no interpretation or decision takeaway.",
+          "halfMarks": "Observations listed, but vague on what the business should do next.",
+          "fullMarks": "3 specific, decision-ready insights clearly tied to the cleaned metrics and limitations."
+        }
+      ]
+    },
+    {
+      "id": "dashboard-storytelling",
+      "title": "Dashboard Storytelling",
+      "difficulty": "Beginner-Intermediate",
+      "estimatedDuration": "5-6 hours",
+      "problemStatement": "Operations leaders have too many disconnected charts and cannot tell why delivery times and cancellations worsened last quarter. Design a focused 3-to-4 chart dashboard that tells a clear story and highlights what to fix first.",
+      "requiredSkills": [
+        "Data Visualization",
+        "Excel",
+        "Basic Statistics"
+      ],
+      "datasetSuggestion": "Use any public logistics, food delivery, public transport, or regional retail performance dataset with timestamps, categories, regions, and an outcome metric such as delay, rating, or cancellation status.",
+      "deliverables": [
+        "3-4 focused charts with insight-driven titles (not generic metric names)",
+        "Short narrative walkthrough explaining the flow from overview to root cause",
+        "2 prioritized operational recommendations backed by dashboard numbers"
+      ],
+      "submissionChecklist": [
+        "Each chart uses an appropriate chart type (bar, line, heatmap, etc.)",
+        "Axes, units, and filters are clearly labeled",
+        "Titles state the takeaway (e.g., 'Tier-2 delays doubled in Week 3')",
+        "Recommendations cite specific numbers from the charts"
+      ],
+      "evidenceTypesAccepted": [
+        "GitHub repository with dashboard screenshots, data prep, and README story",
+        "Optional live dashboard URL (Looker Studio, Streamlit, Tableau Public, or static web page)",
+        "Detailed screenshot descriptions explaining layout and visual hierarchy"
+      ],
+      "strongEvidenceExample": "GitHub README + live dashboard link showing a top KPI banner (4.8% -> 8.1% cancellation rate), a weekly trend line pinpointing the spike, a regional bar chart isolating 2 hubs driving 62% of delays, and a clear recommendation to rebalance dispatch slots.",
+      "weakEvidenceExample": "A cluttered screenshot with 9 pie charts, unreadably small labels, and no explanation of what decision a manager should make.",
+      "rubric": [
+        {
+          "name": "Chart Selection & Visual Clarity",
+          "weight": 30,
+          "relatedSkills": ["Data Visualization"],
+          "zeroMarks": "Misleading or unreadable charts (e.g., cluttered pie charts for trends) with missing labels.",
+          "halfMarks": "Readable charts, but some visual clutter or suboptimal chart choices.",
+          "fullMarks": "Clean, well-labeled charts matched to the question (trend, comparison, distribution) with strong visual hierarchy."
+        },
+        {
+          "name": "Narrative Flow & Insight Titles",
+          "weight": 25,
+          "relatedSkills": ["Data Visualization", "Basic Statistics"],
+          "zeroMarks": "Charts presented randomly without a guiding story or takeaway titles.",
+          "halfMarks": "Logical sequence, though titles only name metrics rather than insights.",
+          "fullMarks": "Clear overview-to-root-cause story where every chart title states a concrete finding."
+        },
+        {
+          "name": "Underlying Metric & Aggregation Prep",
+          "weight": 25,
+          "relatedSkills": ["Excel", "Basic Statistics"],
+          "zeroMarks": "No explanation of how metrics, rates, or segments were calculated.",
+          "halfMarks": "Basic totals explained, but denominator or segmentation choices are unclear.",
+          "fullMarks": "Transparently documents metric formulas, rates, and spreadsheet/aggregation logic."
+        },
+        {
+          "name": "Decision Relevance & Limitations",
+          "weight": 20,
+          "relatedSkills": ["Data Visualization"],
+          "zeroMarks": "No recommendations or next steps provided.",
+          "halfMarks": "General advice offered without tying directly to chart magnitudes.",
+          "fullMarks": "Specific, prioritized recommendations quantified by dashboard numbers plus honest data caveats."
+        }
+      ]
+    },
+    {
+      "id": "sql-analysis",
+      "title": "SQL Analysis",
+      "difficulty": "Intermediate",
+      "estimatedDuration": "5-6 hours",
+      "problemStatement": "Product and finance teams need answers across multiple relational tables (users, orders, order items, and payments). Write clean, readable SQL queries to answer 5 business questions—including cohort retention or repeat purchase behavior—without spreadsheet manual joins.",
+      "requiredSkills": [
+        "SQL",
+        "Data Cleaning",
+        "Basic Statistics"
+      ],
+      "datasetSuggestion": "Use any multi-table relational dataset (such as a public e-commerce schema with customers, orders, products, and payments tables) loaded into SQLite, PostgreSQL, or DuckDB.",
+      "deliverables": [
+        "Well-commented .sql file containing 5+ business queries",
+        "Written summary of query outputs and edge-case handling (NULLs, cancelled orders)",
+        "1-2 verification checks confirming totals match across queries"
+      ],
+      "submissionChecklist": [
+        "Uses JOINs, GROUP BY, HAVING, and CTEs or subqueries cleanly",
+        "Filters out cancelled/test orders consistently across queries",
+        "Handles NULL values or division-by-zero safely",
+        "Documents key results and business takeaways in plain English"
+      ],
+      "evidenceTypesAccepted": [
+        "GitHub repository with .sql scripts, schema notes, and README results",
+        "Optional live SQL notebook or hosted report URL",
+        "Written explanation of query logic and output tables"
+      ],
+      "strongEvidenceExample": "GitHub repo with 5 documented SQL queries using CTEs, LEFT JOINs to catch customers with zero repeat orders, COALESCE/NULLIF safeguards, a reconciliation check confirming total revenue matches, and clear takeaways on repeat-buyer retention.",
+      "weakEvidenceExample": "Two basic SELECT * queries with no JOINs, no handling of cancelled orders, and no explanation of results.",
+      "rubric": [
+        {
+          "name": "SQL Joins & Query Structure",
+          "weight": 30,
+          "relatedSkills": ["SQL"],
+          "zeroMarks": "Only trivial single-table SELECT queries or broken SQL syntax.",
+          "halfMarks": "Uses basic JOINs and GROUP BY, but queries are repetitive or hard to follow.",
+          "fullMarks": "Clean multi-table JOINs, CTEs/subqueries, and readable formatting answering all 5 questions."
+        },
+        {
+          "name": "Edge-Case & Data Quality Handling",
+          "weight": 25,
+          "relatedSkills": ["SQL", "Data Cleaning"],
+          "zeroMarks": "Ignores cancelled orders, duplicates, NULLs, or division-by-zero risks.",
+          "halfMarks": "Filters obvious status flags, but misses NULL or join-duplication edge cases.",
+          "fullMarks": "Explicitly guards against fan-out joins, NULLs (COALESCE/NULLIF), and inconsistent statuses."
+        },
+        {
+          "name": "Analytical Depth & Verification",
+          "weight": 25,
+          "relatedSkills": ["Basic Statistics", "SQL"],
+          "zeroMarks": "No verification or analytical breakdown beyond raw row counts.",
+          "halfMarks": "Computes basic sums/averages, but lacks segment comparisons or cross-checks.",
+          "fullMarks": "Includes rates/cohorts/top-N comparisons and verifies totals reconcile across queries."
+        },
+        {
+          "name": "Documentation & Business Summary",
+          "weight": 20,
+          "relatedSkills": ["SQL"],
+          "zeroMarks": "No comments or explanation of what the queries found.",
+          "halfMarks": "Brief summary of query topics, but missing concrete insights.",
+          "fullMarks": "Clear README and SQL comments translating query outputs into actionable findings."
+        }
+      ]
+    }
+  ]
+}
+

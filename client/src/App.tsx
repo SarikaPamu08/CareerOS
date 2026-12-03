@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CareerCard } from "./components/CareerCard.tsx";
 import { CareerCardSkeleton } from "./components/CareerCardSkeleton.tsx";
 import { PrerequisiteDialog } from "./components/PrerequisiteDialog.tsx";
+import { ProofChallengeStudio } from "./components/ProofChallengeStudio.tsx";
 import { RoadmapTimeline } from "./components/RoadmapTimeline.tsx";
 import { StudentProfileCard } from "./components/StudentProfileCard.tsx";
 import type {
@@ -29,6 +30,9 @@ export default function App() {
 
   // Demo discovery state
   const [inDemo, setInDemo] = useState(false);
+  const [activeTab, setActiveTab] = useState<"discovery" | "studio">(
+    "discovery"
+  );
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [recommendations, setRecommendations] = useState<
     CareerRecommendation[]
@@ -310,29 +314,64 @@ export default function App() {
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-white">
-              CareerOS <span className="text-indigo-400">Discovery</span>
+              CareerOS <span className="text-indigo-400">Workspace</span>
             </h1>
             <p className="text-sm text-slate-400">
-              Compare 3 realistic college career paths, then choose Data Analyst
-              to launch your 8-week roadmap.
+              Explore career fit, adapt your 8-week roadmap, or submit a Proof
+              Challenge for AI evaluation.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setInDemo(false);
-              setSelectedCareer(null);
-              setRoadmap(null);
-              setRoadmapError(null);
-              setPrereqDialogOpen(false);
-            }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 transition cursor-pointer"
-          >
-            Back to home
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Workspace sections" className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-current={activeTab === "discovery" ? "page" : undefined}
+                onClick={() => setActiveTab("discovery")}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  activeTab === "discovery"
+                    ? "border-indigo-400 bg-indigo-500 text-white"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                Discovery &amp; Roadmap
+              </button>
+              <button
+                type="button"
+                aria-current={activeTab === "studio" ? "page" : undefined}
+                onClick={() => setActiveTab("studio")}
+                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                  activeTab === "studio"
+                    ? "border-indigo-400 bg-indigo-500 text-white"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                Proof Challenge Studio
+              </button>
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => {
+                setInDemo(false);
+                setActiveTab("discovery");
+                setSelectedCareer(null);
+                setRoadmap(null);
+                setRoadmapError(null);
+                setPrereqDialogOpen(false);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 transition cursor-pointer"
+            >
+              Back to home
+            </button>
+          </div>
         </header>
 
+        {activeTab === "studio" ? (
+          <main>
+            <ProofChallengeStudio />
+          </main>
+        ) : (
         <main className="space-y-8">
           {student && <StudentProfileCard student={student} />}
 
@@ -453,9 +492,11 @@ export default function App() {
                 void handleChangeAvailability(hours, week)
               }
               onStartWeek5Challenge={() => void checkOrStartWeek5(false)}
+              onOpenChallengeStudio={() => setActiveTab("studio")}
             />
           )}
         </main>
+        )}
       </div>
 
       {/* Focus-trapped prerequisite warning dialog before starting Week 5 */}

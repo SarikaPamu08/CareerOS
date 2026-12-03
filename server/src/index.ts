@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,18 @@ import {
   type RoadmapTemplate,
   type TaskStatus,
 } from "../services/roadmap.js";
+import {
+  evaluateSubmission,
+  type ChallengeDefinition,
+  type EvaluationResult,
+  type SubmissionPayload,
+} from "../services/evaluation.js";
+import {
+  evaluateSkillStatuses,
+  isValidHttpUrl,
+  stripControlChars,
+  type SkillStatusOutcome,
+} from "../services/skillStatus.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -68,6 +81,11 @@ interface DemoStudentSeedFile extends StudentProfile {
 interface RoadmapTemplatesSeedFile {
   _demoNotice: string;
   templates: RoadmapTemplate[];
+}
+
+interface ChallengesSeedFile {
+  _demoNotice: string;
+  challenges: ChallengeDefinition[];
 }
 
 // Request validation schemas using Zod
@@ -127,6 +145,102 @@ const UpdateAvailabilitySchema = z.object({
 const StartWeek5Schema = z.object({
   bypassPrerequisites: z.boolean().optional(),
 });
+
+// Step 4: Submission validation with control-character stripping and http/https URL checks
+const httpUrlSchema = z
+  .string()
+  .transform((val) => stripControlChars(val).trim())
+  .refine((val) => val.length <= 500, {
+    message: "URL must be 500 characters or fewer.",
+  })
+  .refine((val) => isValidHttpUrl(val), {
+    message: "URL must start with http:// or https:// and be valid.",
+  });
+
+const optionalHttpUrlSchema = z
+  .string()
+  .optional()
+  .transform((val) => {
+    if (!val) return undefined;
+    const cleaned = stripControlChars(val).trim();
+    return cleaned.length > 0 ? cleaned : undefined;
+  })
+  .refine((val) => val === undefined || val.length <= 500, {
+    message: "Live demo URL must be 500 characters or fewer.",
+  })
+  .refine((val) => val === undefined || isValidHttpUrl(val), {
+    message: "Live demo URL must start with http:// or https:// and be valid.",
+  });
+
+const CreateSubmissionSchema = z.object({
+  challengeId: z
+    .string()
+    .transform((val) => stripControlChars(val).trim())
+    .refine((val) => val.length >= 1 && val.length <= 100, {
+      message: "challengeId is required (max 100 characters).",
+    }),
+  githubRepoUrl: httpUrlSchema,
+  liveDemoUrl: optionalHttpUrlSchema,
+  explanation: z
+    .string()
+    .transform((val) => stripControlChars(val).trim())
+    .refine((val) => val.length >= 100, {
+      message: "Explanation must be at least 100 characters.",
+    })
+    .refine((val) => val.length <= 5000, {
+      message: "Explanation must be 5000 characters or fewer.",
+    }),
+  screenshotsDescription: z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      const cleaned = stripControlChars(val).trim();
+      return cleaned.length > 0 ? cleaned : undefined;
+    })
+    .refine((val) => val === undefined || val.length <= 2000, {
+      message: "Screenshots description must be 2000 characters or fewer.",
+    }),
+});
+
+interface StoredSubmissionRecord {
+  submissionId: string;
+  submittedAt: string;
+  sessionId: string;
+  submission: SubmissionPayload;
+  evaluation: EvaluationResult;
+  skillStatuses: SkillStatusOutcome[];
+}
+
+// In-memory submission history and per-session rate limiter (5 requests per minute)
+const submissionsStore: StoredSubmissionRecord[] = [];
+const submissionRateLimitMap = new Map<string, number[]>();
+const SUBMISSION_LIMIT_PER_MINUTE = 5;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+
+function checkSubmissionRateLimit(sessionId: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const recent = (submissionRateLimitMap.get(sessionId) ?? []).filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+  );
+
+  if (recent.length >= SUBMISSION_LIMIT_PER_MINUTE) {
+    const oldest = recent[0];
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldest)) / 1000)
+    );
+    submissionRateLimitMap.set(sessionId, recent);
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  recent.push(now);
+  submissionRateLimitMap.set(sessionId, recent);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 // In-memory roadmap state for the demo session
 let activeRoadmap: PersonalizedRoadmap | null = null;
@@ -461,6 +575,117 @@ app.post("/api/roadmap/week5/start", (req, res) => {
     },
     error: null,
   });
+});
+
+// Step 4: Return the 3 Data Analyst Proof Challenges (DEMO DATA)
+app.get("/api/challenges", (_req, res) => {
+  try {
+    const challengesSeed = loadJsonFile<ChallengesSeedFile>("challenges.json");
+    res.json({
+      ok: true,
+      data: {
+        demoNotice: challengesSeed._demoNotice,
+        challenges: challengesSeed.challenges,
+      },
+      error: null,
+    });
+  } catch (error) {
+    console.error("[challenges] Failed to load challenges:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to load proof challenges.",
+    });
+  }
+});
+
+// Step 4: Rate-limited (5/min/session) submission evaluation & in-memory storage
+app.post("/api/submissions", async (req, res) => {
+  const rawSessionHeader = req.header("x-session-id");
+  const sessionId =
+    rawSessionHeader && rawSessionHeader.trim().length > 0
+      ? stripControlChars(rawSessionHeader).trim().slice(0, 80)
+      : req.ip || "demo-session";
+
+  const rateCheck = checkSubmissionRateLimit(sessionId);
+  if (!rateCheck.allowed) {
+    res.setHeader("Retry-After", String(rateCheck.retryAfterSeconds));
+    res.status(429).json({
+      ok: false,
+      data: null,
+      error: `Rate limit exceeded: maximum 5 submissions per minute per session. Please wait ${rateCheck.retryAfterSeconds}s before retrying.`,
+    });
+    return;
+  }
+
+  const parsed = CreateSubmissionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsed.error.issues.map((i) => i.message).join("; "),
+      details: parsed.error.flatten(),
+    });
+    return;
+  }
+
+  try {
+    const challengesSeed = loadJsonFile<ChallengesSeedFile>("challenges.json");
+    const challenge = challengesSeed.challenges.find(
+      (c) => c.id === parsed.data.challengeId
+    );
+
+    if (!challenge) {
+      res.status(404).json({
+        ok: false,
+        data: null,
+        error: `Challenge "${parsed.data.challengeId}" not found.`,
+      });
+      return;
+    }
+
+    const evaluation = await evaluateSubmission(challenge, parsed.data);
+    const skillStatuses = evaluateSkillStatuses({
+      requiredSkills: challenge.requiredSkills,
+      rubricCriteria: challenge.rubric,
+      overallScore: evaluation.overallScore,
+      rubricScores: evaluation.rubricScores,
+      demonstratedSkills: evaluation.demonstratedSkills,
+      submission: parsed.data,
+    });
+
+    const record: StoredSubmissionRecord = {
+      submissionId: crypto.randomUUID(),
+      submittedAt: new Date().toISOString(),
+      sessionId,
+      submission: parsed.data,
+      evaluation,
+      skillStatuses,
+    };
+
+    submissionsStore.push(record);
+
+    res.status(201).json({
+      ok: true,
+      data: {
+        submissionId: record.submissionId,
+        submittedAt: record.submittedAt,
+        challengeId: challenge.id,
+        challengeTitle: challenge.title,
+        submission: record.submission,
+        evaluation: record.evaluation,
+        skillStatuses: record.skillStatuses,
+      },
+      error: null,
+    });
+  } catch (error) {
+    console.error("[submissions] Evaluation failed:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to evaluate submission. Please try again.",
+    });
+  }
 });
 
 app.listen(PORT, () => {
