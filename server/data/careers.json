@@ -1,0 +1,147 @@
+{
+  "_demoNotice": "DEMO DATA: Sample college career paths created for the CareerOS hackathon demo.",
+  "careers": [
+    {
+      "id": "data-analyst",
+      "title": "Data Analyst",
+      "coreSkills": [
+        "SQL",
+        "Excel",
+        "Python",
+        "Data Cleaning",
+        "Data Visualization",
+        "Basic Statistics"
+      ],
+      "entryRoles": [
+        "Data Analyst Intern",
+        "Junior Business Data Analyst",
+        "Operations & Reporting Analyst Intern"
+      ],
+      "typicalWork": [
+        "Clean messy CSV or database tables so numbers are trustworthy",
+        "Write SQL queries and Excel pivot tables to answer business questions",
+        "Build clear charts and weekly metric summaries for teams"
+      ],
+      "firstProofChallenge": "Clean a public Indian e-commerce or retail sales CSV using Excel and Python, answer 5 business questions with SQL, and publish a 1-page insights summary.",
+      "evidenceRequired": [
+        "Cleaned dataset and documented steps on GitHub",
+        "SQL query file answering 5 concrete questions",
+        "2-3 clear charts with a short plain-English takeaway"
+      ],
+      "startingPlan": [
+        "Week 1: Refresh Excel formulas, sorting, filtering, and pivot tables on a sample sales sheet.",
+        "Week 2: Learn core SQL SELECT, WHERE, GROUP BY, and ORDER BY using free online sandboxes.",
+        "Week 3: Practice SQL JOINs and aggregations on multi-table datasets.",
+        "Week 4: Use basic Python (pandas) to clean missing values and formatting issues in a CSV.",
+        "Week 5: Review descriptive statistics (mean, median, percentiles, growth rate) to avoid misleading averages.",
+        "Week 6: Complete the First Proof Challenge end-to-end and create clear visual charts.",
+        "Week 7: Write a concise GitHub README explaining your findings like a real analyst memo.",
+        "Week 8: Apply to 10-15 Data Analyst internships with your proof link and tailor your resume bullets."
+      ],
+      "uncertainties": [
+        "Internship postings often list paid BI tools like Power BI or Tableau, though free alternatives and Excel/SQL fundamentals still get interviews.",
+        "Competition for entry-level analytics internships in India is high without a public, verifiable project."
+      ],
+      "alternatives": [
+        "Business Intelligence Analyst",
+        "Operations Analyst",
+        "Financial Data Analyst"
+      ]
+    },
+    {
+      "id": "product-analyst",
+      "title": "Product Analyst",
+      "coreSkills": [
+        "SQL",
+        "Excel",
+        "Product Metrics & KPIs",
+        "Funnel & Retention Analysis",
+        "A/B Testing Basics",
+        "Data Storytelling"
+      ],
+      "entryRoles": [
+        "Product Analyst Intern",
+        "Growth & Analytics Intern",
+        "Associate Product Operations Intern"
+      ],
+      "typicalWork": [
+        "Track how users sign up, activate, and drop off across product funnels",
+        "Define and monitor product KPIs such as retention, conversion, and DAU/WAU",
+        "Partner with product managers to evaluate feature experiments and user behavior"
+      ],
+      "firstProofChallenge": "Analyze a simulated app funnel dataset in Excel/SQL to find where users drop off most, and write a 1-page product recommendation memo.",
+      "evidenceRequired": [
+        "Funnel conversion table built in Excel or SQL",
+        "Cohort or retention breakdown chart",
+        "1-page product memo recommending one measurable improvement"
+      ],
+      "startingPlan": [
+        "Week 1: Learn core product metrics (activation, conversion rate, retention, churn) using free case studies.",
+        "Week 2: Build a user funnel conversion tracker in Excel using pivot tables and formulas.",
+        "Week 3: Practice SQL queries for user events, cohorts, and step-by-step drop-offs.",
+        "Week 4: Study A/B testing basics (control vs variant, sample size intuition, false positives).",
+        "Week 5: Analyze a public app or SaaS event dataset to uncover a real bottleneck.",
+        "Week 6: Complete the First Proof Challenge and draft a crisp product recommendation memo.",
+        "Week 7: Practice explaining metric trade-offs clearly without jargon.",
+        "Week 8: Reach out to startups and apply for Product/Growth Analyst internships with your memo link."
+      ],
+      "uncertainties": [
+        "Fewer dedicated Product Analyst internships exist for 2nd-year students compared to general Data Analyst roles.",
+        "Interviews often test open-ended product sense ('Why did metric X drop?') alongside SQL."
+      ],
+      "alternatives": [
+        "Growth Analyst",
+        "Data Analyst",
+        "Associate Product Manager (APM) Intern"
+      ]
+    },
+    {
+      "id": "frontend-developer",
+      "title": "Frontend Developer",
+      "coreSkills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React",
+        "TypeScript",
+        "Git & GitHub"
+      ],
+      "entryRoles": [
+        "Frontend Developer Intern",
+        "Web Developer Intern",
+        "Junior UI Engineer Intern"
+      ],
+      "typicalWork": [
+        "Turn UI designs into responsive, accessible web pages using HTML, CSS, and React",
+        "Connect frontend components to backend REST APIs and handle loading/error states",
+        "Debug layout, browser, and state bugs using browser DevTools and Git"
+      ],
+      "firstProofChallenge": "Build and deploy a responsive single-page web app (e.g., a student expense or study tracker) in React + TypeScript with clean keyboard navigation and live state updates.",
+      "evidenceRequired": [
+        "Live deployed demo URL (free tier like Vercel or Netlify)",
+        "Clean GitHub repository with readable commit history",
+        "Short README with screenshots and keyboard/mobile check notes"
+      ],
+      "startingPlan": [
+        "Week 1: Build a clean multi-section static page using semantic HTML and modern CSS Flexbox/Grid.",
+        "Week 2: Practice JavaScript fundamentals (arrays, objects, DOM events, async fetch).",
+        "Week 3: Learn Git & GitHub workflow (commits, branches, clear READMEs).",
+        "Week 4: Start React basics (components, props, state, rendering lists).",
+        "Week 5: Add TypeScript types to React props and state, and style with Tailwind CSS.",
+        "Week 6: Build the First Proof Challenge app with loading, empty, and error states.",
+        "Week 7: Test mobile responsiveness and keyboard accessibility, then deploy for free.",
+        "Week 8: Polish your GitHub profile and apply to Frontend/Web Developer internships."
+      ],
+      "uncertainties": [
+        "With 6-8 hrs/week and zero prior web stack experience, reaching internship-ready React + TypeScript depth in 3-4 months is tight.",
+        "Many frontend internship screenings test live JavaScript/CSS coding rather than Python or Excel."
+      ],
+      "alternatives": [
+        "UI/UX Engineer",
+        "Full-Stack Web Developer Intern",
+        "No-Code / Low-Code Web Builder"
+      ]
+    }
+  ]
+}
+

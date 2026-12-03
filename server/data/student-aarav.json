@@ -1,0 +1,21 @@
+{
+  "_demoNotice": "DEMO DATA: Fictional student profile created for the CareerOS hackathon demo.",
+  "id": "aarav",
+  "name": "Aarav",
+  "age": 19,
+  "yearOfStudy": "2nd-year engineering",
+  "location": "India",
+  "skills": [
+    { "name": "Python", "level": "basic" },
+    { "name": "Excel", "level": "basic" }
+  ],
+  "interests": [
+    "technology",
+    "data",
+    "problem-solving"
+  ],
+  "hoursPerWeek": "6-8 hrs/week",
+  "budget": "limited",
+  "goal": "Data Analyst internship in 3-4 months"
+}
+
