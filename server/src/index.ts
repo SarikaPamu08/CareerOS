@@ -1228,11 +1228,16 @@ if (!process.env.VERCEL) {
   }
 }
 
-// Export the Express app instance for Vercel's Express runtime
+// Export the Express app instance for Vercel's serverless runtime
 export default app;
 
-// Only bind a local port when running outside Vercel's serverless runtime
-if (!process.env.VERCEL) {
+// Run app.listen when executed directly (`npm start` on Render or locally, `npm run dev`)
+// or outside Vercel's imported serverless handler.
+const isDirectRun =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (!process.env.VERCEL || isDirectRun) {
   app.listen(PORT, () => {
     console.log(`CareerOS server running at http://localhost:${PORT}`);
   });
