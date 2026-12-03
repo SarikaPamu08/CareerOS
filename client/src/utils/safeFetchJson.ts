@@ -1,7 +1,8 @@
+import type { ApiEnvelope } from "../types/roadmap.ts";
+
 /**
- * Safely parses a Fetch Response as JSON. If a host/proxy (such as Vercel) returns
- * plain text or HTML like "A server error has occurred", throws a clear Error message
- * instead of crashing with a JSON.parse SyntaxError from res.json().
+ * Safely parses a Fetch Response as JSON. If a host/proxy returns plain text or HTML,
+ * throws a clear Error message instead of crashing with a JSON.parse SyntaxError.
  */
 export async function readJsonSafely<T>(res: Response): Promise<T> {
   const contentType = res.headers.get("content-type") ?? "";
@@ -27,7 +28,6 @@ export async function readJsonSafely<T>(res: Response): Promise<T> {
     }
   }
 
-  // Strip any HTML tags for a clean, readable plain-text error preview
   const preview = trimmed
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
@@ -39,3 +39,19 @@ export async function readJsonSafely<T>(res: Response): Promise<T> {
   );
 }
 
+/**
+ * Fetches an API endpoint returning the standard { ok, data, error } envelope
+ * and unwraps data or throws a descriptive Error.
+ */
+export async function fetchApiEnvelope<T>(
+  url: string,
+  init?: RequestInit,
+  fallbackError = "Request failed. Please try again."
+): Promise<T> {
+  const res = await fetch(url, init);
+  const payload = await readJsonSafely<ApiEnvelope<T>>(res);
+  if (!res.ok || !payload.ok || payload.data === null) {
+    throw new Error(payload.error || `${fallbackError} (HTTP ${res.status})`);
+  }
+  return payload.data;
+}

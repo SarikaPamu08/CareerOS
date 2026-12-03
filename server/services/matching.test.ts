@@ -12,16 +12,25 @@ import type { StudentProfile } from "./recommendation.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const oppsFile = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/opportunities.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/opportunities.json"),
+    "utf-8"
+  )
 ) as { opportunities: OpportunityDefinition[] };
 const aarav = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/student-aarav.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/student-aarav.json"),
+    "utf-8"
+  )
 ) as StudentProfile;
 
 describe("opportunities.json seed and pure matching formula", () => {
   it("contains 10 fictional opportunities and weights sum to 1", () => {
     assert.equal(oppsFile.opportunities.length, 10);
-    const weightSum = Object.values(MATCHING_WEIGHTS).reduce((a, b) => a + b, 0);
+    const weightSum = Object.values(MATCHING_WEIGHTS).reduce(
+      (a, b) => a + b,
+      0
+    );
     assert.ok(Math.abs(weightSum - 1) < 1e-9);
   });
 
@@ -59,7 +68,11 @@ describe("opportunities.json seed and pure matching formula", () => {
             { skill: "Excel", status: "evidence-verified", reason: "ok" },
             { skill: "Python", status: "artifact-backed", reason: "ok" },
             { skill: "Data Cleaning", status: "artifact-backed", reason: "ok" },
-            { skill: "Basic Statistics", status: "claimed", reason: "not listed" },
+            {
+              skill: "Basic Statistics",
+              status: "claimed",
+              reason: "not listed",
+            },
           ],
         },
       ],
@@ -79,4 +92,3 @@ describe("opportunities.json seed and pure matching formula", () => {
     }
   });
 });
-

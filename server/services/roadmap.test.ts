@@ -173,4 +173,3 @@ describe("roadmap adaptation and overdue flagging", () => {
     assert.equal(adapted.progress.overdueCount, 2);
   });
 });
-

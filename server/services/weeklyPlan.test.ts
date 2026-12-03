@@ -5,7 +5,11 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { matchOpportunities, type OpportunityDefinition } from "./matching.js";
 import { calculateReadiness } from "./readiness.js";
-import { scoreCareerFit, type CareerPath, type StudentProfile } from "./recommendation.js";
+import {
+  scoreCareerFit,
+  type CareerPath,
+  type StudentProfile,
+} from "./recommendation.js";
 import { adaptRoadmapToStudent, type RoadmapTemplate } from "./roadmap.js";
 import { generateWeeklyPlan } from "./weeklyPlan.js";
 
@@ -14,17 +18,28 @@ const careersFile = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../data/careers.json"), "utf-8")
 ) as { careers: CareerPath[] };
 const aarav = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/student-aarav.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/student-aarav.json"),
+    "utf-8"
+  )
 ) as StudentProfile;
 const templatesFile = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/roadmap-templates.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/roadmap-templates.json"),
+    "utf-8"
+  )
 ) as { templates: RoadmapTemplate[] };
 const oppsFile = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/opportunities.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/opportunities.json"),
+    "utf-8"
+  )
 ) as { opportunities: OpportunityDefinition[] };
 
 const dataAnalyst = careersFile.careers.find((c) => c.id === "data-analyst")!;
-const daTemplate = templatesFile.templates.find((t) => t.careerId === "data-analyst")!;
+const daTemplate = templatesFile.templates.find(
+  (t) => t.careerId === "data-analyst"
+)!;
 
 describe("generateWeeklyPlan prioritization (pure)", () => {
   it("returns 3-5 prioritized actions putting biggest readiness gap first and upcoming opportunity", () => {
@@ -87,8 +102,9 @@ describe("generateWeeklyPlan prioritization (pure)", () => {
 
     assert.equal(plan.actions[0].status, "completed");
     assert.ok(plan.actions.some((a) => a.category === "skipped-prerequisite"));
-    const firstTaskAction = plan.actions.find((a) => a.category === "roadmap-task")!;
+    const firstTaskAction = plan.actions.find(
+      (a) => a.category === "roadmap-task"
+    )!;
     assert.ok(firstTaskAction.reason.includes("Overdue task"));
   });
 });
-

@@ -9,13 +9,8 @@
     { "name": "Python", "level": "basic" },
     { "name": "Excel", "level": "basic" }
   ],
-  "interests": [
-    "technology",
-    "data",
-    "problem-solving"
-  ],
+  "interests": ["technology", "data", "problem-solving"],
   "hoursPerWeek": "6-8 hrs/week",
   "budget": "limited",
   "goal": "Data Analyst internship in 3-4 months"
 }
-

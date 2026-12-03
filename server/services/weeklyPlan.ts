@@ -1,40 +1,15 @@
 // Pure, deterministic Weekly Plan generator (no LLM, no I/O).
-import type { OpportunityMatchResult } from "./matching.js";
-import type { ReadinessComponent, ReadinessReport } from "./readiness.js";
-import type { PersonalizedRoadmap } from "./roadmap.js";
+import type {
+  OpportunityMatchResult,
+  PersonalizedRoadmap,
+  ReadinessComponent,
+  ReadinessReport,
+  WeeklyActionStatus,
+  WeeklyPlan,
+  WeeklyPlanAction,
+} from "../../shared/types.js";
 
-export type WeeklyActionStatus =
-  | "pending"
-  | "completed"
-  | "dismissed"
-  | "deferred";
-
-export type WeeklyActionCategory =
-  | "readiness-gap"
-  | "skipped-prerequisite"
-  | "opportunity-deadline"
-  | "roadmap-task";
-
-export interface WeeklyPlanAction {
-  id: string;
-  priority: number;
-  category: WeeklyActionCategory;
-  title: string;
-  reason: string;
-  expectedImpact: string;
-  status: WeeklyActionStatus;
-}
-
-export interface WeeklyPlan {
-  generatedAt: string;
-  topReadinessGap: {
-    key: string;
-    label: string;
-    value: number;
-    weight: number;
-  };
-  actions: WeeklyPlanAction[];
-}
+export type { WeeklyActionStatus, WeeklyPlan, WeeklyPlanAction };
 
 export interface GenerateWeeklyPlanInput {
   readiness: ReadinessReport;
@@ -44,7 +19,6 @@ export interface GenerateWeeklyPlanInput {
   generatedAt?: string;
 }
 
-// Pick the readiness component with the largest weighted gap: weight * (100 - value)
 export function findBiggestReadinessGap(
   components: ReadinessComponent[]
 ): ReadinessComponent {
@@ -55,13 +29,6 @@ export function findBiggestReadinessGap(
   })[0];
 }
 
-/**
- * Pure function generating 3-5 prioritized weekly actions from:
- * 1. Readiness component with the biggest weighted gap
- * 2. Skipped prerequisites (claimed skills lacking evidence)
- * 3. Best-matching opportunity with an upcoming deadline
- * 4. Open roadmap tasks (overdue first, then current week)
- */
 export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
   const {
     readiness,
@@ -72,13 +39,12 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
   } = input;
 
   const candidates: Omit<WeeklyPlanAction, "priority" | "status">[] = [];
-
-  // 1. Biggest readiness gap
   const biggestGap = findBiggestReadinessGap(readiness.components);
   const potentialPts = Math.max(
     1,
     Math.round(biggestGap.weight * (100 - biggestGap.value) * 0.5)
   );
+
   candidates.push({
     id: `gap-${biggestGap.key}`,
     category: "readiness-gap",
@@ -87,7 +53,6 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
     expectedImpact: `Up to +${potentialPts}% overall Readiness`,
   });
 
-  // 2. Skipped prerequisites from roadmap (claimed skills awaiting proof)
   if (roadmap && roadmap.claimedSkills.length > 0) {
     const firstClaimed = roadmap.claimedSkills[0];
     const matchingWeek = roadmap.weeks.find(
@@ -106,12 +71,13 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
     }
   }
 
-  // 3. Best-matching opportunity with an upcoming deadline
   const upcomingOpportunities = opportunities.filter(
     (o) => o.daysUntilDeadline >= 0
   );
   const urgentOpps = upcomingOpportunities.filter((o) => o.isDeadlineSoon);
-  const bestUpcoming = (urgentOpps.length > 0 ? urgentOpps : upcomingOpportunities)[0];
+  const bestUpcoming = (
+    urgentOpps.length > 0 ? urgentOpps : upcomingOpportunities
+  )[0];
 
   if (bestUpcoming) {
     const deadlineTag = bestUpcoming.isDeadlineSoon
@@ -121,12 +87,11 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
       id: `opp-${bestUpcoming.id}`,
       category: "opportunity-deadline",
       title: `Prepare for "${bestUpcoming.title}" (${bestUpcoming.organization}, ${deadlineTag})`,
-      reason: `${bestUpcoming.explanation}`,
+      reason: bestUpcoming.explanation,
       expectedImpact: `Targets ${bestUpcoming.requiredSkills.slice(0, 2).join(" & ")} for a ${bestUpcoming.fitScore}% match`,
     });
   }
 
-  // 4. Open roadmap tasks (overdue tasks first, then current week, then next open tasks)
   if (roadmap) {
     const openTasks = roadmap.weeks.flatMap((week) =>
       week.tasks
@@ -140,12 +105,9 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
     );
 
     openTasks.sort((a, b) => {
-      if (a.task.isOverdue !== b.task.isOverdue) {
+      if (a.task.isOverdue !== b.task.isOverdue)
         return a.task.isOverdue ? -1 : 1;
-      }
-      if (a.isCurrentWeek !== b.isCurrentWeek) {
-        return a.isCurrentWeek ? -1 : 1;
-      }
+      if (a.isCurrentWeek !== b.isCurrentWeek) return a.isCurrentWeek ? -1 : 1;
       return a.weekNumber - b.weekNumber;
     });
 
@@ -162,30 +124,26 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
       });
     }
   } else {
-    // Fallback open starter actions if student hasn't opened the roadmap yet
-    candidates.push({
-      id: "starter-choose-roadmap",
-      category: "roadmap-task",
-      title: "Choose Data Analyst on Discovery to activate your 8-week roadmap",
-      reason: "Activating your roadmap tailors weekly tasks to your 6-8 hrs/week schedule.",
-      expectedImpact: "Unlocks week-by-week proof milestones",
-    });
-    candidates.push({
-      id: "starter-first-challenge",
-      category: "roadmap-task",
-      title: "Submit 'Data Cleaning and Insight' in Proof Challenge Studio",
-      reason: "Builds artifact-backed evidence for Excel, Python, Data Cleaning, and Basic Statistics.",
-      expectedImpact: "+25% to +45% overall Readiness",
-    });
+    candidates.push(
+      {
+        id: "starter-choose-roadmap",
+        category: "roadmap-task",
+        title:
+          "Choose Data Analyst on Discovery to activate your 8-week roadmap",
+        reason:
+          "Activating your roadmap tailors weekly tasks to your 6-8 hrs/week schedule.",
+        expectedImpact: "Unlocks week-by-week proof milestones",
+      },
+      {
+        id: "starter-first-challenge",
+        category: "roadmap-task",
+        title: "Submit 'Data Cleaning and Insight' in Proof Challenge Studio",
+        reason:
+          "Builds artifact-backed evidence for Excel, Python, Data Cleaning, and Basic Statistics.",
+        expectedImpact: "+25% to +45% overall Readiness",
+      }
+    );
   }
-
-  // Ensure 3-5 prioritized actions
-  const trimmed = candidates.slice(0, 5);
-  const actions: WeeklyPlanAction[] = trimmed.map((item, idx) => ({
-    ...item,
-    priority: idx + 1,
-    status: statusOverrides[item.id] ?? "pending",
-  }));
 
   return {
     generatedAt,
@@ -195,7 +153,10 @@ export function generateWeeklyPlan(input: GenerateWeeklyPlanInput): WeeklyPlan {
       value: biggestGap.value,
       weight: biggestGap.weight,
     },
-    actions,
+    actions: candidates.slice(0, 5).map((item, idx) => ({
+      ...item,
+      priority: idx + 1,
+      status: statusOverrides[item.id] ?? "pending",
+    })),
   };
 }
-

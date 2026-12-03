@@ -102,16 +102,13 @@ export function PrerequisiteDialog({
           <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
             ⚠ Open Prerequisite Tasks
           </span>
-          <h2
-            id="prereq-dialog-title"
-            className="text-xl font-bold text-white"
-          >
+          <h2 id="prereq-dialog-title" className="text-xl font-bold text-white">
             Week 5 Proof Challenge builds on earlier skills
           </h2>
           <p id="prereq-dialog-desc" className="text-sm text-slate-300">
             You still have{" "}
-            <strong>{missing.missingTaskIds.length} open task(s)</strong>{" "}
-            across Weeks 1–4. Completing them first builds real proof, or if you
+            <strong>{missing.missingTaskIds.length} open task(s)</strong> across
+            Weeks 1–4. Completing them first builds real proof, or if you
             already know these skills you can continue (they will be marked as{" "}
             <strong>claimed</strong>, not artifact-backed, until evidence
             exists).
@@ -174,4 +171,3 @@ export function PrerequisiteDialog({
     </div>
   );
 }
-

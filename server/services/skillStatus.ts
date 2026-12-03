@@ -1,30 +1,20 @@
 // Pure skill verification status rules and input sanitization helpers (no LLM, no I/O).
+import type {
+  DemonstratedSkill,
+  ProofSkillStatus,
+  RubricCriterion,
+  RubricScoreItem,
+  SkillStatusOutcome,
+} from "../../shared/types.js";
+import { normalizeText } from "./mathUtils.js";
 
-export type ProofSkillStatus =
-  | "claimed"
-  | "artifact-backed"
-  | "evidence-verified";
-
-export interface RubricCriterion {
-  name: string;
-  weight: number;
-  relatedSkills: string[];
-  zeroMarks: string;
-  halfMarks: string;
-  fullMarks: string;
-}
-
-export interface RubricScoreItem {
-  criterion: string;
-  score: number;
-  maxScore: number;
-  reason: string;
-}
-
-export interface DemonstratedSkill {
-  skill: string;
-  evidence: string;
-}
+export type {
+  DemonstratedSkill,
+  ProofSkillStatus,
+  RubricCriterion,
+  RubricScoreItem,
+  SkillStatusOutcome,
+};
 
 export interface SubmissionEvidenceInput {
   githubRepoUrl?: string;
@@ -32,15 +22,22 @@ export interface SubmissionEvidenceInput {
   explanation?: string;
 }
 
-export interface SkillStatusOutcome {
-  skill: string;
-  status: ProofSkillStatus;
-  reason: string;
-}
-
-// Strip ASCII control characters (keeping newlines \n and tabs \t) from user-provided text
+// Strip ASCII control characters (keeping newlines \n, \r, and tabs \t) from user-provided text
 export function stripControlChars(input: string): string {
-  return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+  let cleaned = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    const isDisallowedControl =
+      (code >= 0 && code <= 8) ||
+      code === 11 ||
+      code === 12 ||
+      (code >= 14 && code <= 31) ||
+      code === 127;
+    if (!isDisallowedControl) {
+      cleaned += input[i];
+    }
+  }
+  return cleaned;
 }
 
 // Allow only http:// or https:// URLs
@@ -52,10 +49,6 @@ export function isValidHttpUrl(value: string | undefined): boolean {
   } catch {
     return false;
   }
-}
-
-function normalize(text: string): string {
-  return text.trim().toLowerCase();
 }
 
 /**
@@ -93,17 +86,16 @@ export function evaluateSkillStatuses(params: {
     overallScore >= 40 && (hasValidUrl || hasExplanation);
 
   const demonstratedSet = new Set(
-    demonstratedSkills.map((item) => normalize(item.skill))
+    demonstratedSkills.map((item) => normalizeText(item.skill))
   );
 
-  // Map normalized rubric criterion name -> RubricScoreItem
   const scoreByCriterion = new Map<string, RubricScoreItem>();
   for (const scoreItem of rubricScores) {
-    scoreByCriterion.set(normalize(scoreItem.criterion), scoreItem);
+    scoreByCriterion.set(normalizeText(scoreItem.criterion), scoreItem);
   }
 
   return requiredSkills.map((skill) => {
-    const skillKey = normalize(skill);
+    const skillKey = normalizeText(skill);
 
     if (!isAcceptedSubmission) {
       return {
@@ -123,17 +115,19 @@ export function evaluateSkillStatuses(params: {
       };
     }
 
-    // Check whether overallScore >= 75 AND all rubric criteria linked to this skill scored >= 70%
     if (overallScore >= 75) {
       const linkedCriteria = rubricCriteria.filter((criterion) =>
-        criterion.relatedSkills.some((rel) => normalize(rel) === skillKey)
+        criterion.relatedSkills.some((rel) => normalizeText(rel) === skillKey)
       );
 
       if (linkedCriteria.length > 0) {
         const allCriteriaPass = linkedCriteria.every((criterion) => {
-          const scored = scoreByCriterion.get(normalize(criterion.name));
-          if (!scored || scored.maxScore <= 0) return false;
-          return scored.score / scored.maxScore >= 0.7;
+          const scored = scoreByCriterion.get(normalizeText(criterion.name));
+          return Boolean(
+            scored &&
+            scored.maxScore > 0 &&
+            scored.score / scored.maxScore >= 0.7
+          );
         });
 
         if (allCriteriaPass) {
@@ -155,4 +149,3 @@ export function evaluateSkillStatuses(params: {
     };
   });
 }
-

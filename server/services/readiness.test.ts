@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { scoreCareerFit, type CareerPath, type StudentProfile } from "./recommendation.js";
+import {
+  scoreCareerFit,
+  type CareerPath,
+  type StudentProfile,
+} from "./recommendation.js";
 import { calculateReadiness, READINESS_WEIGHTS } from "./readiness.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +15,10 @@ const careersFile = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../data/careers.json"), "utf-8")
 ) as { careers: CareerPath[] };
 const aarav = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../data/student-aarav.json"), "utf-8")
+  fs.readFileSync(
+    path.resolve(__dirname, "../data/student-aarav.json"),
+    "utf-8"
+  )
 ) as StudentProfile;
 
 const dataAnalyst = careersFile.careers.find((c) => c.id === "data-analyst")!;
@@ -19,7 +26,10 @@ const dataAnalyst = careersFile.careers.find((c) => c.id === "data-analyst")!;
 describe("readiness formula and pure calculations", () => {
   it("has weights that sum strictly to 1", () => {
     const sum = Object.values(READINESS_WEIGHTS).reduce((acc, w) => acc + w, 0);
-    assert.ok(Math.abs(sum - 1) < 1e-9, `Expected weights to sum to 1, got ${sum}`);
+    assert.ok(
+      Math.abs(sum - 1) < 1e-9,
+      `Expected weights to sum to 1, got ${sum}`
+    );
   });
 
   it("computes baseline readiness with 0 submissions and full explanations on every component", () => {
@@ -63,7 +73,11 @@ describe("readiness formula and pure calculations", () => {
             { skill: "Excel", status: "evidence-verified", reason: "ok" },
             { skill: "Python", status: "evidence-verified", reason: "ok" },
             { skill: "Data Cleaning", status: "artifact-backed", reason: "ok" },
-            { skill: "Basic Statistics", status: "claimed", reason: "not listed" },
+            {
+              skill: "Basic Statistics",
+              status: "claimed",
+              reason: "not listed",
+            },
           ],
         },
       ],
@@ -110,4 +124,3 @@ describe("readiness formula and pure calculations", () => {
     assert.equal(byKey.get("practicalConstraints")?.value, 50);
   });
 });
-

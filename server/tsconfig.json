@@ -5,11 +5,16 @@
     "moduleResolution": "NodeNext",
     "resolveJsonModule": true,
     "outDir": "dist",
-    "rootDir": ".",
+    "rootDir": "..",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*", "services/**/*", "data/**/*.json"]
+  "include": [
+    "src/**/*",
+    "services/**/*",
+    "data/**/*.json",
+    "../shared/**/*.ts"
+  ]
 }

@@ -7,11 +7,7 @@ interface CareerCardProps {
 }
 
 // Accessible, semantic career card showing fit %, explanation, skills, roles, proof challenge, uncertainties, and alternatives
-export function CareerCard({
-  career,
-  isSelected,
-  onSelect,
-}: CareerCardProps) {
+export function CareerCard({ career, isSelected, onSelect }: CareerCardProps) {
   const headingId = `career-title-${career.id}`;
   const matchedSet = new Set(
     career.factors.skillOverlap.matchedSkills.map((s) => s.toLowerCase())
@@ -169,4 +165,3 @@ export function CareerCard({
     </article>
   );
 }
-

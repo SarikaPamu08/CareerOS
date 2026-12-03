@@ -1,9 +1,13 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
 import { z } from "zod";
-import type { OpportunityMatchResult } from "./matching.js";
-import type { ReadinessReport } from "./readiness.js";
-import type { StudentProfile } from "./recommendation.js";
-import type { WeeklyPlan } from "./weeklyPlan.js";
+import type {
+  AgentChatResponse,
+  OpportunityMatchResult,
+  ReadinessReport,
+  StudentProfile,
+  WeeklyPlan,
+} from "../../shared/types.js";
+import { callGeminiJson, hasValidGeminiKey } from "./geminiClient.js";
 
 const ChatOutputSchema = z.object({
   reply: z.string().trim().min(1).max(1200),
@@ -17,30 +21,15 @@ export interface AgentChatContext {
   topOpportunities: OpportunityMatchResult[];
 }
 
-export interface AgentChatResponse {
-  reply: string;
-  source: "gemini" | "fallback";
-  label: string;
-}
-
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const GEMINI_TIMEOUT_MS = 10000;
-
-function stripCodeFences(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-}
-
 function buildFallbackChatReply(context: AgentChatContext): AgentChatResponse {
   const { readiness, weeklyPlan, topOpportunities } = context;
-  const topAction = weeklyPlan.actions.find((a) => a.status === "pending") ?? weeklyPlan.actions[0];
+  const topAction =
+    weeklyPlan.actions.find((a) => a.status === "pending") ??
+    weeklyPlan.actions[0];
   const topOpp = topOpportunities[0];
 
   const parts = [
-    `AI chat is currently in fallback mode.`,
+    "AI chat is currently in fallback mode.",
     `Your current ${readiness.careerTitle} readiness is ${readiness.totalScore}% (biggest gap: ${weeklyPlan.topReadinessGap.label} at ${weeklyPlan.topReadinessGap.value}%).`,
     topAction ? `Top weekly action: ${topAction.title}.` : "",
     topOpp
@@ -56,22 +45,16 @@ function buildFallbackChatReply(context: AgentChatContext): AgentChatResponse {
 }
 
 /**
- * Answers student questions using ONLY:
- * 1. Student profile summary
- * 2. Readiness explanations
- * 3. Current weekly plan
- * 4. Top 3 matched opportunities
+ * Answers student questions using ONLY profile summary, readiness explanations,
+ * current weekly plan, and top 3 matched opportunities.
  */
 export async function answerScopedAgentChat(
   context: AgentChatContext
 ): Promise<AgentChatResponse> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  const hasValidKey = Boolean(apiKey && apiKey !== "your_key_here");
-  if (!hasValidKey) {
+  if (!hasValidGeminiKey()) {
     return buildFallbackChatReply(context);
   }
 
-  // Build strictly scoped context (never full logs, raw submission text, or all 10 opportunities)
   const scopedContext = {
     studentProfileSummary: {
       name: context.student.name,
@@ -121,62 +104,30 @@ export async function answerScopedAgentChat(
     'Return ONLY valid JSON: {"reply": "..."}.',
   ].join(" ");
 
-  const ai = new GoogleGenAI({ apiKey });
-  const controller = new AbortController();
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
   try {
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => {
-        controller.abort();
-        reject(new Error("Gemini chat timed out"));
-      }, GEMINI_TIMEOUT_MS);
-    });
-
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: JSON.stringify({
-          context: scopedContext,
-          studentQuestion: context.userMessage,
-        }),
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              reply: { type: Type.STRING },
-            },
-            required: ["reply"],
-          },
-          temperature: 0.2,
-          abortSignal: controller.signal,
-        },
+    const validated = await callGeminiJson({
+      label: "agent-chat",
+      systemInstruction,
+      contents: JSON.stringify({
+        context: scopedContext,
+        studentQuestion: context.userMessage,
       }),
-      timeoutPromise,
-    ]);
-
-    const rawText = response.text;
-    if (!rawText) throw new Error("Empty Gemini chat response");
-
-    const validated = ChatOutputSchema.parse(
-      JSON.parse(stripCodeFences(rawText))
-    );
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: { reply: { type: Type.STRING } },
+        required: ["reply"],
+      },
+      zodSchema: ChatOutputSchema,
+      temperature: 0.2,
+      timeoutMs: 10000,
+    });
 
     return {
       reply: validated.reply,
       source: "gemini",
       label: "AI-generated reply (scoped context)",
     };
-  } catch (error) {
-    console.warn(
-      "[agent-chat] Falling back to simple reply:",
-      error instanceof Error ? error.message : "Unknown error"
-    );
+  } catch {
     return buildFallbackChatReply(context);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
   }
 }
-

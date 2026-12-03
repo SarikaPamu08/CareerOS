@@ -98,4 +98,3 @@ export function StudentProfileCard({ student }: StudentProfileCardProps) {
     </section>
   );
 }
-

@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "dist/src/index.js",
+  "main": "dist/server/src/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && node -e \"import('node:fs').then(fs => fs.cpSync('data', 'dist/data', { recursive: true }))\"",
-    "start": "node dist/src/index.js",
-    "test": "tsx --test services/roadmap.test.ts services/skillStatus.test.ts services/readiness.test.ts services/matching.test.ts services/weeklyPlan.test.ts"
+    "build": "tsc && node -e \"import('node:fs').then(fs => fs.cpSync('data', 'dist/server/data', { recursive: true }))\"",
+    "start": "node dist/server/src/index.js",
+    "test": "tsx --test services/roadmap.test.ts services/skillStatus.test.ts services/evaluation.test.ts services/readiness.test.ts services/matching.test.ts services/weeklyPlan.test.ts services/riyaExploration.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

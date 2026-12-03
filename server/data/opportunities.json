@@ -10,7 +10,10 @@
       "locationRemote": "Remote (India)",
       "eligibility": "Open to engineering & STEM students with verifiable spreadsheet or Python cleaning proof",
       "requiredSkills": ["Excel", "Python", "Data Cleaning"],
-      "preferredEvidence": ["Cleaned dataset repo", "Plain-English insights summary"],
+      "preferredEvidence": [
+        "Cleaned dataset repo",
+        "Plain-English insights summary"
+      ],
       "deadline": "2026-12-07",
       "applicationLink": "https://example.com/demo-1",
       "careerValue": "Direct internship experience working on retail reporting pipelines",
@@ -153,7 +156,12 @@
       "stageEligibility": "2nd-year+ undergraduate students",
       "locationRemote": "Remote (India)",
       "eligibility": "Basic statistics + spreadsheet or SQL analysis",
-      "requiredSkills": ["Excel", "SQL", "A/B Testing Basics", "Basic Statistics"],
+      "requiredSkills": [
+        "Excel",
+        "SQL",
+        "A/B Testing Basics",
+        "Basic Statistics"
+      ],
       "preferredEvidence": ["Metrics memo or experiment summary"],
       "deadline": "2027-01-25",
       "applicationLink": "https://example.com/demo-10",
@@ -163,4 +171,3 @@
     }
   ]
 }
-

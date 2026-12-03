@@ -1,26 +1,14 @@
 import { useState, type FormEvent } from "react";
-import type { ApiEnvelope } from "../types/roadmap.ts";
 import type { AgentChatResponse } from "../types/step6.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
-import { readJsonSafely } from "../utils/safeFetchJson.ts";
+import { fetchApiEnvelope } from "../utils/safeFetchJson.ts";
+import { getSessionId } from "../utils/sessionId.ts";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
   label?: string;
-}
-
-function getSessionId(): string {
-  const key = "careeros_demo_session_id";
-  const existing = window.sessionStorage.getItem(key);
-  if (existing) return existing;
-  const created =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `sess-${Date.now()}`;
-  window.sessionStorage.setItem(key, created);
-  return created;
 }
 
 // Scoped AI chat box grounded strictly in profile summary, readiness, weekly plan, and top 3 matches
@@ -47,25 +35,24 @@ export function AgentChatBox() {
     setError(null);
 
     try {
-      const res = await fetch("/api/agent/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-session-id": getSessionId(),
+      const chatData = await fetchApiEnvelope<AgentChatResponse>(
+        "/api/agent/chat",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-session-id": getSessionId(),
+          },
+          body: JSON.stringify({ message: trimmed }),
         },
-        body: JSON.stringify({ message: trimmed }),
-      });
-
-      const payload = await readJsonSafely<ApiEnvelope<AgentChatResponse>>(res);
-      if (!res.ok || !payload.ok || !payload.data) {
-        throw new Error(payload.error || "Chat request failed.");
-      }
+        "Chat request failed."
+      );
 
       const assistantMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
-        text: escapeAiText(payload.data.reply),
-        label: payload.data.label,
+        text: escapeAiText(chatData.reply),
+        label: chatData.label,
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
@@ -115,7 +102,9 @@ export function AgentChatBox() {
             >
               <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 <span>{msg.role === "user" ? "You" : "CareerOS"}</span>
-                {msg.label && <span className="text-indigo-300">{msg.label}</span>}
+                {msg.label && (
+                  <span className="text-indigo-300">{msg.label}</span>
+                )}
               </div>
               <p className="leading-relaxed">{msg.text}</p>
             </div>
@@ -156,4 +145,3 @@ export function AgentChatBox() {
     </section>
   );
 }
-

@@ -73,11 +73,7 @@
       "difficulty": "Beginner-Intermediate",
       "estimatedDuration": "5-6 hours",
       "problemStatement": "Operations leaders have too many disconnected charts and cannot tell why delivery times and cancellations worsened last quarter. Design a focused 3-to-4 chart dashboard that tells a clear story and highlights what to fix first.",
-      "requiredSkills": [
-        "Data Visualization",
-        "Excel",
-        "Basic Statistics"
-      ],
+      "requiredSkills": ["Data Visualization", "Excel", "Basic Statistics"],
       "datasetSuggestion": "Use any public logistics, food delivery, public transport, or regional retail performance dataset with timestamps, categories, regions, and an outcome metric such as delay, rating, or cancellation status.",
       "deliverables": [
         "3-4 focused charts with insight-driven titles (not generic metric names)",
@@ -138,11 +134,7 @@
       "difficulty": "Intermediate",
       "estimatedDuration": "5-6 hours",
       "problemStatement": "Product and finance teams need answers across multiple relational tables (users, orders, order items, and payments). Write clean, readable SQL queries to answer 5 business questions—including cohort retention or repeat purchase behavior—without spreadsheet manual joins.",
-      "requiredSkills": [
-        "SQL",
-        "Data Cleaning",
-        "Basic Statistics"
-      ],
+      "requiredSkills": ["SQL", "Data Cleaning", "Basic Statistics"],
       "datasetSuggestion": "Use any multi-table relational dataset (such as a public e-commerce schema with customers, orders, products, and payments tables) loaded into SQLite, PostgreSQL, or DuckDB.",
       "deliverables": [
         "Well-commented .sql file containing 5+ business queries",
@@ -199,4 +191,3 @@
     }
   ]
 }
-

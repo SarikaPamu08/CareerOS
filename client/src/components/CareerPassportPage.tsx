@@ -1,62 +1,17 @@
-import { useEffect, useState } from "react";
-import type { ApiEnvelope } from "../types/roadmap.ts";
-import type {
-  PassportSkillGroup,
-  PublicCareerPassport,
-} from "../types/readiness.ts";
+import { useCallback, useEffect, useState } from "react";
+import type { PublicCareerPassport } from "../types/readiness.ts";
 import { escapeAiText } from "../utils/escapeAiText.ts";
-import { readJsonSafely } from "../utils/safeFetchJson.ts";
+import { fetchApiEnvelope } from "../utils/safeFetchJson.ts";
+import { getSessionId } from "../utils/sessionId.ts";
+import { PassportCompletedChallenges } from "./PassportCompletedChallenges.tsx";
+import { PassportSkillGroups } from "./PassportSkillGroups.tsx";
 
 interface CareerPassportPageProps {
   slug: string;
   onBackToApp: () => void;
 }
 
-function SkillGroupCard({
-  title,
-  badgeText,
-  badgeClass,
-  group,
-}: {
-  title: string;
-  badgeText: string;
-  badgeClass: string;
-  group: PassportSkillGroup;
-}) {
-  return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-white">{title}</h3>
-        <span
-          className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
-        >
-          {badgeText} ({group.skills.length})
-        </span>
-      </div>
-      <p className="text-xs text-slate-400">{group.explanation}</p>
-
-      {group.skills.length === 0 ? (
-        <p className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-400">
-          No skills in this group yet.
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {group.skills.map((entry) => (
-            <li
-              key={entry.skill}
-              className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1"
-            >
-              <p className="text-sm font-semibold text-white">{entry.skill}</p>
-              <p className="text-xs text-slate-300">{entry.evidenceNote}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-// Public Career Passport page (/career-passport/:slug) showing only sanitized public fields
+/** Public Career Passport view at /career-passport/:slug (no login required). */
 export function CareerPassportPage({
   slug,
   onBackToApp,
@@ -65,30 +20,43 @@ export function CareerPassportPage({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchPassport() {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/passport/${encodeURIComponent(slug)}`);
-      const payload =
-        await readJsonSafely<ApiEnvelope<PublicCareerPassport>>(res);
-      if (!res.ok || !payload.ok || !payload.data) {
-        throw new Error(payload.error || "Career Passport not found.");
-      }
-      setPassport(payload.data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to load Career Passport."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const loadPassport = useCallback(() => {
+    return fetchApiEnvelope<PublicCareerPassport>(
+      `/api/passport/${encodeURIComponent(slug)}`,
+      { headers: { "x-session-id": getSessionId() } },
+      "Failed to load Career Passport."
+    );
+  }, [slug]);
 
   useEffect(() => {
-    void fetchPassport();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+    let cancelled = false;
+    loadPassport()
+      .then((data) => {
+        if (cancelled) return;
+        setPassport(data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load Career Passport."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadPassport, reloadTick]);
+
+  function handleRetry() {
+    setIsLoading(true);
+    setError(null);
+    setReloadTick((t) => t + 1);
+  }
 
   return (
     <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
@@ -136,7 +104,7 @@ export function CareerPassportPage({
               <p className="text-sm text-rose-300">{error}</p>
               <button
                 type="button"
-                onClick={() => void fetchPassport()}
+                onClick={handleRetry}
                 className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 transition cursor-pointer"
               >
                 Retry
@@ -146,7 +114,6 @@ export function CareerPassportPage({
 
           {!isLoading && !error && passport && (
             <div className="space-y-8">
-              {/* Public Identity & Readiness Header */}
               <section
                 aria-labelledby="passport-identity-heading"
                 className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 space-y-5"
@@ -175,12 +142,10 @@ export function CareerPassportPage({
                   </div>
                 </div>
 
-                {/* Explanation paired directly with the readiness percentage */}
                 <p className="text-xs text-slate-300 border-t border-slate-800 pt-3">
                   {passport.readinessExplanation}
                 </p>
 
-                {/* "What I can do" capability summary */}
                 <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
@@ -196,7 +161,6 @@ export function CareerPassportPage({
                 </div>
               </section>
 
-              {/* Mismatches / Claimed-without-proof flags */}
               {passport.mismatches.length > 0 && (
                 <section
                   aria-labelledby="passport-mismatches-heading"
@@ -216,113 +180,10 @@ export function CareerPassportPage({
                 </section>
               )}
 
-              {/* THREE Separate Skill Groups */}
-              <section
-                aria-labelledby="passport-skills-heading"
-                className="space-y-4"
-              >
-                <h2
-                  id="passport-skills-heading"
-                  className="text-xl font-bold text-white"
-                >
-                  Skill Proof Tiers
-                </h2>
-                <div className="grid gap-6 lg:grid-cols-3">
-                  <SkillGroupCard
-                    title="Evidence-verified"
-                    badgeText="★ Verified"
-                    badgeClass="border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                    group={passport.skillGroups.evidenceVerified}
-                  />
-                  <SkillGroupCard
-                    title="Artifact-backed"
-                    badgeText="✓ Artifact"
-                    badgeClass="border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
-                    group={passport.skillGroups.artifactBacked}
-                  />
-                  <SkillGroupCard
-                    title="Claimed"
-                    badgeText="⚑ Claimed"
-                    badgeClass="border-amber-500/40 bg-amber-500/15 text-amber-200"
-                    group={passport.skillGroups.claimed}
-                  />
-                </div>
-              </section>
-
-              {/* Completed Proof Challenges */}
-              <section
-                aria-labelledby="passport-challenges-heading"
-                className="space-y-4"
-              >
-                <h2
-                  id="passport-challenges-heading"
-                  className="text-xl font-bold text-white"
-                >
-                  Completed Proof Challenges
-                </h2>
-
-                {passport.completedChallenges.length === 0 ? (
-                  <p className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-sm text-slate-300">
-                    No accepted Proof Challenges yet. Submit a challenge in the
-                    Proof Challenge Studio to publish verified project proof
-                    here.
-                  </p>
-                ) : (
-                  <ul className="space-y-4">
-                    {passport.completedChallenges.map((item, idx) => (
-                      <li
-                        key={`${item.title}-${idx}`}
-                        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-3"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
-                                {item.assessmentLabel}
-                              </span>
-                              <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300 capitalize">
-                                Confidence: {item.confidence}
-                              </span>
-                            </div>
-                            <h3 className="text-lg font-bold text-white">
-                              {item.title}
-                            </h3>
-                          </div>
-
-                          <span className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-sm font-bold text-emerald-200">
-                            {item.score}/100
-                          </span>
-                        </div>
-
-                        <p className="text-sm leading-relaxed text-slate-200">
-                          {escapeAiText(item.summary)}
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-                          <a
-                            href={item.projectLinks.githubRepoUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-semibold text-indigo-300 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                          >
-                            GitHub Repository ↗
-                          </a>
-                          {item.projectLinks.liveDemoUrl && (
-                            <a
-                              href={item.projectLinks.liveDemoUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-semibold text-emerald-300 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                            >
-                              Live Demo ↗
-                            </a>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+              <PassportSkillGroups skillGroups={passport.skillGroups} />
+              <PassportCompletedChallenges
+                completedChallenges={passport.completedChallenges}
+              />
             </div>
           )}
         </main>
@@ -330,4 +191,3 @@ export function CareerPassportPage({
     </div>
   );
 }
-

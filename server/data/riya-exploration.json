@@ -1,0 +1,368 @@
+{
+  "_demoNotice": "DEMO DATA: Fictional Class 10 explorer profile (Riya) and exploratory pathways created for CareerOS. Everything here is exploratory and reversible — never a final stream recommendation.",
+  "exploratoryBanner": "EXPLORATORY & REVERSIBLE: Comparing MPC and BiPC pathways safely without locking into a final Class 11 stream.",
+  "student": {
+    "id": "riya",
+    "name": "Riya",
+    "age": 16,
+    "yearOfStudy": "Just completed Class 10 (transitioning to Class 11)",
+    "location": "India",
+    "skills": [
+      { "name": "Science & Biology Basics", "level": "strong" },
+      { "name": "School Mathematics", "level": "strong" },
+      { "name": "Logical Problem Solving", "level": "basic" }
+    ],
+    "interests": ["biology", "coding", "healthcare", "problem-solving"],
+    "hoursPerWeek": "4-5 hrs/week",
+    "budget": "Affordable / free resources only",
+    "goal": "Explore how biology and coding fit together before making any stream decision between MPC and BiPC",
+    "unsureBetween": [
+      "MPC (Mathematics, Physics, Chemistry)",
+      "BiPC (Biology, Physics, Chemistry)"
+    ],
+    "streamComfort": "Unsure between MPC and BiPC — wants to keep options open"
+  },
+  "directions": [
+    {
+      "id": "biotech-ai",
+      "title": "Biotechnology and AI",
+      "relevantSubjectsAndStreams": [
+        "Exploratory link: BiPC or PCMB in Class 11 keeps wet-lab biology open while adding Python online",
+        "Alternative exploratory link: MPC + self-paced Class 11 biology fundamentals (reversible)"
+      ],
+      "foundationalSkills": [
+        "Biology Fundamentals",
+        "Basic Python",
+        "Data Thinking",
+        "Scientific Reading"
+      ],
+      "lowCostBeginnerActivity": "Free zero-cost activity: use a public plant-leaf measurement CSV in Google Colab (free browser Python) to test whether a simple rule separates two species.",
+      "exploratoryNote": "Exploratory preview only: test whether computational biology experiments feel energizing before deciding stream emphasis.",
+      "coreSkills": [
+        "Biology Fundamentals",
+        "Basic Python",
+        "Data Thinking",
+        "School Mathematics"
+      ],
+      "entryRoles": [
+        "School Science & Coding Fair Explorer",
+        "Junior Biotech Research Volunteer (later undergraduate stage)"
+      ],
+      "typicalWork": [
+        "Use simple code to look for patterns in biological measurements",
+        "Read how labs pair lab experiments with computational models",
+        "Combine curiosity about living systems with structured problem solving"
+      ],
+      "firstProofChallenge": "Explore a tiny public biology dataset (such as iris flower measurements) with Python or a spreadsheet and note 2 patterns you observed.",
+      "evidenceRequired": [
+        "Link to a free notebook or GitHub snippet",
+        "Plain-language note explaining what biological question you tested"
+      ],
+      "startingPlan": [
+        "Week 1: Compare how MPC vs BiPC connect to biotech with a short checklist.",
+        "Week 2: Learn variables, lists, and loops in free browser Python.",
+        "Week 3: Inspect one tiny biology table and plot 1 simple comparison chart.",
+        "Week 4: Reflect on what felt exciting vs tiring and choose a reversible next step."
+      ],
+      "uncertainties": [
+        "Specializing in Biotech + AI usually happens in college, so Class 11 stream choice stays flexible through bridge courses.",
+        "Skipping either Maths or Biology permanently narrows some entrance exams later unless planned early."
+      ],
+      "alternatives": [
+        "PCMB (keeping both Maths and Biology temporarily)",
+        "Healthcare Data Science",
+        "Computational Chemistry Explorer"
+      ]
+    },
+    {
+      "id": "healthcare-data-science",
+      "title": "Healthcare Data Science",
+      "relevantSubjectsAndStreams": [
+        "Exploratory link: MPC keeps engineering/data science degrees open while applying projects to health topics",
+        "Alternative exploratory link: BiPC + statistics and Python self-study (reversible)"
+      ],
+      "foundationalSkills": [
+        "Data Thinking",
+        "Basic Python",
+        "School Mathematics",
+        "Health Literacy"
+      ],
+      "lowCostBeginnerActivity": "Free zero-cost activity: download a small anonymized public community health summary CSV and build 2 charts comparing age groups or recovery rates in Google Sheets.",
+      "exploratoryNote": "Exploratory preview only: check whether working with health numbers and logic puzzles suits you more than wet-lab biology.",
+      "coreSkills": [
+        "School Mathematics",
+        "Basic Python",
+        "Data Thinking",
+        "Statistics Intuition"
+      ],
+      "entryRoles": [
+        "Public Health Data Explorer",
+        "Student Health Hackathon Contributor"
+      ],
+      "typicalWork": [
+        "Clean and summarize public health or wellness survey spreadsheets",
+        "Spot trends in clinic waiting times, nutrition, or community health",
+        "Explain health metrics clearly to non-technical readers"
+      ],
+      "firstProofChallenge": "Summarize a small public health dataset using simple ratios and 1 clean chart, stating limitations honestly.",
+      "evidenceRequired": [
+        "Shared spreadsheet or Python script link",
+        "Short reflection on why data quality matters in health topics"
+      ],
+      "startingPlan": [
+        "Week 1: Compare how data roles help doctors without needing medical school.",
+        "Week 2: Practice summarizing small CSV tables in Python or sheets.",
+        "Week 3: Test 2 simple questions on a free public wellness dataset.",
+        "Week 4: Reflect on whether coding + health numbers beats wet-lab bench work for you."
+      ],
+      "uncertainties": [
+        "Real patient medical records are strictly private, so beginners always practice on synthetic or aggregated public health data.",
+        "Strong maths/statistics foundation helps most here, which is worth weighing in Class 11."
+      ],
+      "alternatives": [
+        "Biostatistics",
+        "Biotechnology and AI",
+        "Epidemiology & Public Health Analytics"
+      ]
+    },
+    {
+      "id": "bioinformatics",
+      "title": "Bioinformatics",
+      "relevantSubjectsAndStreams": [
+        "Exploratory link: BiPC or PCMB connects directly to genetics/molecular biology with Python scripting",
+        "Alternative exploratory link: MPC + Computer Science + self-studied genetics basics (reversible)"
+      ],
+      "foundationalSkills": [
+        "Biology Fundamentals",
+        "Basic Python",
+        "Sequence Patterns",
+        "Data Thinking"
+      ],
+      "lowCostBeginnerActivity": "Free zero-cost activity: write a 15-line Python script in a browser sandbox to count A, T, G, C base frequencies in a short sample DNA string.",
+      "exploratoryNote": "Exploratory preview only: experience how DNA strings look like coding text puzzles before committing to a stream.",
+      "coreSkills": [
+        "Biology Fundamentals",
+        "Basic Python",
+        "Sequence Patterns",
+        "Logical Problem Solving"
+      ],
+      "entryRoles": [
+        "Student Genomics Puzzle Solver",
+        "Open-Science Citizen Contributor"
+      ],
+      "typicalWork": [
+        "Count patterns and mutations in short DNA or protein text strings",
+        "Use free browser tools to compare biological sequences",
+        "Bridge textbook genetics with beginner programming logic"
+      ],
+      "firstProofChallenge": "Write a tiny Python script that reads a sample DNA sequence string and reports GC-content percentage.",
+      "evidenceRequired": [
+        "Public GitHub gist or repo with your short script",
+        "1-paragraph explanation of what GC-content means in biology"
+      ],
+      "startingPlan": [
+        "Week 1: See how genetics turns DNA into 4-letter text patterns.",
+        "Week 2: Learn Python strings, loops, and counting characters.",
+        "Week 3: Build a 15-line DNA counter on a sample sequence.",
+        "Week 4: Decide if genetics + code feels more fun than broad health data."
+      ],
+      "uncertainties": [
+        "Advanced bioinformatics later requires deeper college-level molecular biology and algorithms.",
+        "Some Indian colleges restrict B.Tech Biotechnology/Bioinformatics to MPC students while B.Sc routes welcome BiPC."
+      ],
+      "alternatives": [
+        "Genetics & Computational Biology",
+        "Biotechnology and AI",
+        "Computer Science with Life-Science Applications"
+      ]
+    }
+  ],
+  "roadmap": [
+    {
+      "weekNumber": 1,
+      "title": "MPC vs BiPC and Related Pathways",
+      "objective": "Understand what doors MPC, BiPC, and PCMB keep open without rushing into a permanent label.",
+      "skillDeveloped": "Stream Awareness",
+      "estimatedHours": 4,
+      "milestone": "Write a 1-page reversible comparison table of 3 bio + coding paths.",
+      "tasks": [
+        {
+          "id": "riya-w1-t1",
+          "title": "Compare MPC, BiPC, and PCMB subject combinations side by side (reversible checklist)",
+          "status": "done",
+          "isPractical": true,
+          "estimatedHours": 2,
+          "whyThisMatters": "Seeing college eligibility facts early removes fear of missing out later."
+        },
+        {
+          "id": "riya-w1-t2",
+          "title": "Note 2 pros and 2 open questions for Biotech & AI, Healthcare Data, and Bioinformatics",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2,
+          "whyThisMatters": "Separates genuine curiosity from peer pressure before Class 11 starts."
+        }
+      ]
+    },
+    {
+      "weekNumber": 2,
+      "title": "Basic Python and Data Thinking",
+      "objective": "Try zero-cost beginner coding in a browser so you know how programming actually feels.",
+      "skillDeveloped": "Basic Python",
+      "estimatedHours": 5,
+      "milestone": "Run 3 tiny Python exercises using variables, loops, and lists.",
+      "tasks": [
+        {
+          "id": "riya-w2-t1",
+          "title": "Run free browser Python exercises with lists, loops, and simple averages",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2.5,
+          "whyThisMatters": "Hands-on practice shows whether debugging logic feels fun to you."
+        },
+        {
+          "id": "riya-w2-t2",
+          "title": "Practice asking 3 data questions on a 20-row class science table",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2.5,
+          "whyThisMatters": "Data thinking works the same across MPC engineering and BiPC research."
+        }
+      ]
+    },
+    {
+      "weekNumber": 3,
+      "title": "Biology-and-Data Mini Project",
+      "objective": "Connect Class 10 biology with beginner code in one low-cost weekend mini project.",
+      "skillDeveloped": "Data Thinking",
+      "estimatedHours": 5,
+      "milestone": "Complete the Biology and Data Exploration beginner challenge.",
+      "tasks": [
+        {
+          "id": "riya-w3-t1",
+          "title": "Count DNA letters (A/T/G/C) or compare flower traits in a small free dataset",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 3,
+          "whyThisMatters": "Real mini evidence gives far clearer feedback than guessing from textbooks."
+        },
+        {
+          "id": "riya-w3-t2",
+          "title": "Submit your mini project summary in the Biology & Data Exploration studio",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2,
+          "whyThisMatters": "Documents your first reversible proof artifact for your exploration log."
+        }
+      ]
+    },
+    {
+      "weekNumber": 4,
+      "title": "Reflect and Choose an Exploratory Next Step",
+      "objective": "Look back at your 3-week experiment and pick one reversible next step — not a lifelong lock-in.",
+      "skillDeveloped": "Interest Clarity",
+      "estimatedHours": 4,
+      "milestone": "Decide which low-cost topic to explore next month (keeps MPC & BiPC open).",
+      "tasks": [
+        {
+          "id": "riya-w4-t1",
+          "title": "Rate how much you enjoyed biology reading vs Python problem solving (1-5)",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2,
+          "whyThisMatters": "Honest reflection prevents choosing a stream solely based on marks."
+        },
+        {
+          "id": "riya-w4-t2",
+          "title": "Pick one reversible next mini-experiment or free youth workshop for next month",
+          "status": "todo",
+          "isPractical": true,
+          "estimatedHours": 2,
+          "whyThisMatters": "Builds momentum gently during the post-Class-10 summer break."
+        }
+      ]
+    }
+  ],
+  "challenge": {
+    "id": "biology-and-data-exploration",
+    "title": "Biology and Data Exploration",
+    "difficulty": "Class 10 Beginner",
+    "estimatedDuration": "2-3 hours",
+    "problemStatement": "Combine simple Class 10 biology curiosity with beginner coding or spreadsheet logic: take either a short sample DNA string (A/T/G/C bases) or a tiny 20-row plant/leaf measurement CSV, compute basic summaries (counts, percentages, or averages), and reflect honestly on what surprised you and whether you enjoyed the biology side, the coding side, or both.",
+    "requiredSkills": [
+      "Biology Fundamentals",
+      "Basic Python",
+      "Data Thinking",
+      "School Mathematics"
+    ],
+    "datasetSuggestion": "Use either a 100-letter sample DNA sequence you write or any tiny free beginner table (such as 20-50 rows of flower petal measurements or seed germination counts).",
+    "deliverables": [
+      "Public GitHub link or gist with your short Python script or CSV summary steps",
+      "1-paragraph plain-language explanation of your biological question, numbers found, and reflection"
+    ],
+    "submissionChecklist": [
+      "States clearly what biological sample or tiny table was explored",
+      "Shows exact counts, percentages, or simple averages computed cleanly",
+      "Includes an honest reflection on what felt fun vs confusing (exploratory & reversible)"
+    ],
+    "evidenceTypesAccepted": [
+      "Public GitHub repo or Gist URL",
+      "Optional free online notebook or spreadsheet link",
+      "Short written explanation (100+ characters)"
+    ],
+    "strongEvidenceExample": "GitHub Gist containing a 15-line Python script computing A/T/G/C counts and 54% GC-content on a 100-base sequence, plus a reflection explaining why counting sequences felt like solving a logic puzzle and what question to test next.",
+    "weakEvidenceExample": "A blank repo link and a single sentence saying 'I like biology and Python.'",
+    "rubric": [
+      {
+        "name": "Biology Question Clarity",
+        "weight": 25,
+        "relatedSkills": ["Biology Fundamentals"],
+        "zeroMarks": "No clear biological topic, organism, or DNA sequence described.",
+        "halfMarks": "Mentions biology loosely, without stating what trait or sequence was checked.",
+        "fullMarks": "Clearly explains the biology concept tested (e.g., GC-content or plant growth comparison)."
+      },
+      {
+        "name": "Beginner Code or Spreadsheet Steps",
+        "weight": 25,
+        "relatedSkills": ["Basic Python"],
+        "zeroMarks": "No reproducible script, formula, or concrete calculation steps linked or explained.",
+        "halfMarks": "Describes rough steps, but missing exact script logic or output numbers.",
+        "fullMarks": "Clean link + understandable steps showing how the script or sheet computed results."
+      },
+      {
+        "name": "Quantitative Accuracy & Data Thinking",
+        "weight": 25,
+        "relatedSkills": ["Data Thinking", "School Mathematics"],
+        "zeroMarks": "No counts, percentages, or averages reported.",
+        "halfMarks": "Reports numbers without checking totals or explaining what they mean.",
+        "fullMarks": "Accurate counts, percentages, or averages checked against sample size with clear takeaway."
+      },
+      {
+        "name": "Honest Exploratory Reflection",
+        "weight": 25,
+        "relatedSkills": ["Biology Fundamentals", "Data Thinking"],
+        "zeroMarks": "No reflection on learning experience or next curiosity.",
+        "halfMarks": "Brief remark without connecting biology and data parts.",
+        "fullMarks": "Thoughtful reflection on which part felt energizing, what stayed confusing, and a reversible next try."
+      }
+    ]
+  },
+  "opportunity": {
+    "id": "opp-riya-1",
+    "title": "Class 10 Bio-Coding Starter Camp (Free Online)",
+    "organization": "DemoOrg Youth Lab",
+    "type": "workshop",
+    "stageEligibility": "Class 10 & Class 11 students exploring STEM + Biology",
+    "locationRemote": "Online / Free (Zero Cost)",
+    "eligibility": "Zero fees; open to beginners curious about biology, maths, and basic Python (no prior coding needed)",
+    "requiredSkills": ["Biology Fundamentals", "Basic Python", "Data Thinking"],
+    "preferredEvidence": [
+      "Completed Biology & Data mini reflection or 15-line starter script"
+    ],
+    "deadline": "2026-12-09",
+    "applicationLink": "https://example.com/demo-riya-camp",
+    "careerValue": "Safe, reversible 2-weekend peek at bioinformatics and healthcare data without stream lock-in",
+    "timeCommitment": "3 hrs/week for 2 weekends",
+    "targetCareers": ["biotech-ai", "healthcare-data-science", "bioinformatics"]
+  }
+}

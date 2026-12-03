@@ -4,33 +4,104 @@
     { "id": "python", "name": "Python", "category": "Data & Programming" },
     { "id": "excel", "name": "Excel", "category": "Spreadsheets & Analysis" },
     { "id": "sql", "name": "SQL", "category": "Data & Databases" },
-    { "id": "data-cleaning", "name": "Data Cleaning", "category": "Data & Analysis" },
-    { "id": "data-visualization", "name": "Data Visualization", "category": "Data & Analysis" },
-    { "id": "statistics-basics", "name": "Basic Statistics", "category": "Data & Analysis" },
+    {
+      "id": "data-cleaning",
+      "name": "Data Cleaning",
+      "category": "Data & Analysis"
+    },
+    {
+      "id": "data-visualization",
+      "name": "Data Visualization",
+      "category": "Data & Analysis"
+    },
+    {
+      "id": "statistics-basics",
+      "name": "Basic Statistics",
+      "category": "Data & Analysis"
+    },
     { "id": "power-bi", "name": "Power BI", "category": "BI & Reporting" },
     { "id": "tableau", "name": "Tableau", "category": "BI & Reporting" },
     { "id": "pandas", "name": "Pandas", "category": "Data & Programming" },
-    { "id": "product-metrics", "name": "Product Metrics & KPIs", "category": "Product & Analytics" },
-    { "id": "ab-testing", "name": "A/B Testing Basics", "category": "Product & Analytics" },
-    { "id": "user-funnels", "name": "Funnel & Retention Analysis", "category": "Product & Analytics" },
-    { "id": "stakeholder-storytelling", "name": "Data Storytelling", "category": "Communication" },
-    { "id": "requirements-thinking", "name": "Problem Framing", "category": "Product Thinking" },
-    { "id": "user-research-basics", "name": "User Feedback Synthesis", "category": "Product Thinking" },
-    { "id": "experiment-design", "name": "Experiment Design", "category": "Product & Analytics" },
+    {
+      "id": "product-metrics",
+      "name": "Product Metrics & KPIs",
+      "category": "Product & Analytics"
+    },
+    {
+      "id": "ab-testing",
+      "name": "A/B Testing Basics",
+      "category": "Product & Analytics"
+    },
+    {
+      "id": "user-funnels",
+      "name": "Funnel & Retention Analysis",
+      "category": "Product & Analytics"
+    },
+    {
+      "id": "stakeholder-storytelling",
+      "name": "Data Storytelling",
+      "category": "Communication"
+    },
+    {
+      "id": "requirements-thinking",
+      "name": "Problem Framing",
+      "category": "Product Thinking"
+    },
+    {
+      "id": "user-research-basics",
+      "name": "User Feedback Synthesis",
+      "category": "Product Thinking"
+    },
+    {
+      "id": "experiment-design",
+      "name": "Experiment Design",
+      "category": "Product & Analytics"
+    },
     { "id": "html", "name": "HTML", "category": "Frontend Web" },
     { "id": "css", "name": "CSS", "category": "Frontend Web" },
     { "id": "javascript", "name": "JavaScript", "category": "Frontend Web" },
     { "id": "typescript", "name": "TypeScript", "category": "Frontend Web" },
     { "id": "react", "name": "React", "category": "Frontend Frameworks" },
-    { "id": "tailwind-css", "name": "Tailwind CSS", "category": "Frontend Web" },
-    { "id": "responsive-design", "name": "Responsive Design", "category": "Frontend Web" },
-    { "id": "rest-apis", "name": "REST API Integration", "category": "Web Engineering" },
-    { "id": "accessibility", "name": "Web Accessibility", "category": "Frontend Web" },
-    { "id": "git-github", "name": "Git & GitHub", "category": "Developer Tools" },
-    { "id": "problem-solving", "name": "Structured Problem-Solving", "category": "Core Foundations" },
-    { "id": "documentation", "name": "Technical Documentation", "category": "Communication" },
+    {
+      "id": "tailwind-css",
+      "name": "Tailwind CSS",
+      "category": "Frontend Web"
+    },
+    {
+      "id": "responsive-design",
+      "name": "Responsive Design",
+      "category": "Frontend Web"
+    },
+    {
+      "id": "rest-apis",
+      "name": "REST API Integration",
+      "category": "Web Engineering"
+    },
+    {
+      "id": "accessibility",
+      "name": "Web Accessibility",
+      "category": "Frontend Web"
+    },
+    {
+      "id": "git-github",
+      "name": "Git & GitHub",
+      "category": "Developer Tools"
+    },
+    {
+      "id": "problem-solving",
+      "name": "Structured Problem-Solving",
+      "category": "Core Foundations"
+    },
+    {
+      "id": "documentation",
+      "name": "Technical Documentation",
+      "category": "Communication"
+    },
     { "id": "debugging", "name": "Debugging", "category": "Core Foundations" },
-    { "id": "portfolio-presentation", "name": "Portfolio Presentation", "category": "Career Readiness" }
+    {
+      "id": "portfolio-presentation",
+      "name": "Portfolio Presentation",
+      "category": "Career Readiness"
+    }
   ]
 }
-
