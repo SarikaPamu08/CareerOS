@@ -1,0 +1,317 @@
+{
+  "_demoNotice": "DEMO DATA: Sample 8-week Data Analyst roadmap template created for the CareerOS hackathon demo.",
+  "templates": [
+    {
+      "careerId": "data-analyst",
+      "title": "Data Analyst",
+      "baseWeeklyHours": 7,
+      "prerequisitesMap": {
+        "5": {
+          "targetWeek": 5,
+          "targetTitle": "End-to-End Proof Challenge",
+          "requiredSkills": [
+            {
+              "weekNumber": 1,
+              "skill": "Excel & Basic Statistics",
+              "taskIds": ["w1-t1", "w1-t2", "w1-t3"],
+              "reason": "Clean raw public data and compute trustworthy summary statistics."
+            },
+            {
+              "weekNumber": 2,
+              "skill": "SQL",
+              "taskIds": ["w2-t1", "w2-t2", "w2-t3"],
+              "reason": "Query, aggregate, and join tables to answer your Proof Challenge questions."
+            },
+            {
+              "weekNumber": 3,
+              "skill": "Python & Pandas",
+              "taskIds": ["w3-t1", "w3-t2", "w3-t3"],
+              "reason": "Automate dataset cleaning and grouped analysis in Python."
+            },
+            {
+              "weekNumber": 4,
+              "skill": "Data Visualization",
+              "taskIds": ["w4-t1", "w4-t2", "w4-t3"],
+              "reason": "Design a decision-ready dashboard with clear takeaway titles."
+            }
+          ]
+        }
+      },
+      "weeks": [
+        {
+          "weekNumber": 1,
+          "title": "Data Cleaning, Spreadsheets & Basic Statistics",
+          "objective": "Turn messy raw spreadsheets into clean, reliable tables and summarize them accurately.",
+          "skillDeveloped": "Excel & Basic Statistics",
+          "estimatedHours": 7,
+          "milestone": "Clean a messy retail CSV in spreadsheets and compute summary metrics without formula errors.",
+          "tasks": [
+            {
+              "id": "w1-t1",
+              "title": "Audit and clean a messy CSV (duplicates, blank cells, date formats) in Excel or Google Sheets",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Real-world datasets are always messy, and cleaning them reliably is the first job of any analyst."
+            },
+            {
+              "id": "w1-t2",
+              "title": "Build a pivot table summary comparing revenue and order counts across categories",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Pivot tables let you answer stakeholder questions in minutes during internships."
+            },
+            {
+              "id": "w1-t3",
+              "title": "Practice mean, median, percentiles, and percentage growth on sample numbers",
+              "status": "todo",
+              "isPractical": false,
+              "estimatedHours": 2,
+              "whyThisMatters": "Knowing when averages mislead prevents wrong business conclusions."
+            }
+          ]
+        },
+        {
+          "weekNumber": 2,
+          "title": "SQL Fundamentals & Practice Queries",
+          "objective": "Write core SQL queries to filter, group, and join multi-table datasets.",
+          "skillDeveloped": "SQL",
+          "estimatedHours": 7,
+          "milestone": "Solve 10 business questions across 2+ joined tables using SQL.",
+          "tasks": [
+            {
+              "id": "w2-t1",
+              "title": "Practice SELECT, WHERE, ORDER BY, and LIMIT on a sample orders database",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2,
+              "whyThisMatters": "Nearly every Data Analyst internship screen tests basic SQL filtering first."
+            },
+            {
+              "id": "w2-t2",
+              "title": "Write GROUP BY, HAVING, and aggregate queries (COUNT, SUM, AVG) to answer metric questions",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Aggregations power daily KPI reporting across product, ops, and finance teams."
+            },
+            {
+              "id": "w2-t3",
+              "title": "Combine customers and orders tables using INNER JOIN and LEFT JOIN",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Real company data lives in separate tables that must be joined accurately."
+            }
+          ]
+        },
+        {
+          "weekNumber": 3,
+          "title": "Python for Data Analysis",
+          "objective": "Use Python and pandas to automate repetitive cleaning and exploratory analysis.",
+          "skillDeveloped": "Python & Pandas",
+          "estimatedHours": 7,
+          "milestone": "Write a reusable Python notebook that loads, cleans, and summarizes a dataset.",
+          "tasks": [
+            {
+              "id": "w3-t1",
+              "title": "Load a CSV into pandas and inspect shapes, data types, and missing values",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2,
+              "whyThisMatters": "Building on your basic Python with pandas lets you handle files too large for Excel."
+            },
+            {
+              "id": "w3-t2",
+              "title": "Clean columns, fix missing values, and compute grouped summaries in Python",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 3,
+              "whyThisMatters": "Scripted cleaning makes your analysis repeatable and easy for teammates to review."
+            },
+            {
+              "id": "w3-t3",
+              "title": "Compare one calculation done in Excel vs. pandas to verify your results match",
+              "status": "todo",
+              "isPractical": false,
+              "estimatedHours": 2,
+              "whyThisMatters": "Cross-checking numbers catches silent bugs before anyone acts on your report."
+            }
+          ]
+        },
+        {
+          "weekNumber": 4,
+          "title": "Data Visualization & Dashboard Design",
+          "objective": "Choose the right chart for each question and design a clean, scannable dashboard.",
+          "skillDeveloped": "Data Visualization",
+          "estimatedHours": 7,
+          "milestone": "Create a 3-chart dashboard where every chart has a clear takeaway title.",
+          "tasks": [
+            {
+              "id": "w4-t1",
+              "title": "Review chart selection rules (bar vs. line vs. scatter) and label clarity",
+              "status": "todo",
+              "isPractical": false,
+              "estimatedHours": 1.5,
+              "whyThisMatters": "Good chart choices help non-technical readers understand trends in seconds."
+            },
+            {
+              "id": "w4-t2",
+              "title": "Build a 3-chart interactive dashboard using a free tool (Looker Studio, Power BI Desktop, or Python plots)",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 3.5,
+              "whyThisMatters": "Hiring managers look for clean visual communication without requiring paid software."
+            },
+            {
+              "id": "w4-t3",
+              "title": "Rewrite each chart title to state the key insight instead of just the metric name",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2,
+              "whyThisMatters": "Actionable titles turn raw charts into decision-ready insights."
+            }
+          ]
+        },
+        {
+          "weekNumber": 5,
+          "title": "End-to-End Proof Challenge",
+          "objective": "Analyze an Indian public dataset and build a decision-ready dashboard from start to finish.",
+          "skillDeveloped": "End-to-End Analysis",
+          "estimatedHours": 7,
+          "milestone": "Complete the Proof Challenge with a cleaned dataset, SQL/Python work, and decision-ready dashboard.",
+          "tasks": [
+            {
+              "id": "w5-t1",
+              "title": "Select an Indian public dataset (e.g., data.gov.in, UPI/retail, or transport data) and define 4 clear questions",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 1.5,
+              "whyThisMatters": "Starting with clear questions keeps your project focused on real decisions."
+            },
+            {
+              "id": "w5-t2",
+              "title": "Clean the dataset and run your core analysis using Excel, SQL, or Python",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 3,
+              "whyThisMatters": "Combining tools on a real dataset proves you can execute beyond tutorials."
+            },
+            {
+              "id": "w5-t3",
+              "title": "Assemble a decision-ready dashboard and write 3 concrete recommendations",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "This finished artifact is your strongest proof of skill for internship recruiters."
+            }
+          ]
+        },
+        {
+          "weekNumber": 6,
+          "title": "Career Passport, Project Case Study & Portfolio Polish",
+          "objective": "Package your Proof Challenge into a readable case study anyone can verify in 2 minutes.",
+          "skillDeveloped": "Portfolio Presentation",
+          "estimatedHours": 7,
+          "milestone": "Publish a clean GitHub repository and 1-page case study for your Proof Challenge.",
+          "tasks": [
+            {
+              "id": "w6-t1",
+              "title": "Write a structured GitHub README (problem, dataset, steps, findings, limitations)",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Recruiters rarely read raw code first; a clear README makes your work instantly legible."
+            },
+            {
+              "id": "w6-t2",
+              "title": "Add dashboard screenshots and a 1-page case study summary to your Career Passport",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Visual proof and concise storytelling separate your portfolio from generic resumes."
+            },
+            {
+              "id": "w6-t3",
+              "title": "Ask a peer or mentor to review your case study for clarity and fix confusing parts",
+              "status": "todo",
+              "isPractical": false,
+              "estimatedHours": 2,
+              "whyThisMatters": "Fresh eyes quickly spot jargon or missing context you might overlook."
+            }
+          ]
+        },
+        {
+          "weekNumber": 7,
+          "title": "Targeted Internship & Hackathon Matching",
+          "objective": "Tailor your resume around verified proof and apply selectively to relevant roles and hackathons.",
+          "skillDeveloped": "Job Search & Positioning",
+          "estimatedHours": 7,
+          "milestone": "Submit 10+ targeted Data Analyst internship or hackathon applications with your proof link.",
+          "tasks": [
+            {
+              "id": "w7-t1",
+              "title": "Update your resume with 3 impact-focused bullets referencing your Proof Challenge",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2,
+              "whyThisMatters": "Specific project outcomes beat generic skill lists on student resumes."
+            },
+            {
+              "id": "w7-t2",
+              "title": "Shortlist 12 Data Analyst internships in India and 2 data hackathons matching your current skills",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Targeted applications get far better response rates than mass-applying blindly."
+            },
+            {
+              "id": "w7-t3",
+              "title": "Send applications and write short, personalized outreach notes linking your case study",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2.5,
+              "whyThisMatters": "Sharing live proof of work makes hiring managers far more likely to reply."
+            }
+          ]
+        },
+        {
+          "weekNumber": 8,
+          "title": "Interview Preparation & Readiness Review",
+          "objective": "Practice SQL/spreadsheet questions and project walkthroughs so you feel calm in interviews.",
+          "skillDeveloped": "Interview Communication",
+          "estimatedHours": 7,
+          "milestone": "Complete a full mock project walkthrough and timed SQL/Excel practice set.",
+          "tasks": [
+            {
+              "id": "w8-t1",
+              "title": "Practice a 3-minute walkthrough of your Proof Challenge (goal, cleaning, insight, trade-offs)",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 2,
+              "whyThisMatters": "Almost every entry-level analytics interview starts with 'Walk me through a project.'"
+            },
+            {
+              "id": "w8-t2",
+              "title": "Complete a timed 45-minute SQL and Excel case drill without looking at notes",
+              "status": "todo",
+              "isPractical": true,
+              "estimatedHours": 3,
+              "whyThisMatters": "Timed practice builds confidence for technical screening rounds."
+            },
+            {
+              "id": "w8-t3",
+              "title": "Review your readiness checklist and pick your next proof upgrade for after applications",
+              "status": "todo",
+              "isPractical": false,
+              "estimatedHours": 2,
+              "whyThisMatters": "Tracking gaps keeps momentum going between interview rounds."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

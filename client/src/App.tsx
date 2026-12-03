@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
 import { CareerCard } from "./components/CareerCard.tsx";
 import { CareerCardSkeleton } from "./components/CareerCardSkeleton.tsx";
+import { PrerequisiteDialog } from "./components/PrerequisiteDialog.tsx";
+import { RoadmapTimeline } from "./components/RoadmapTimeline.tsx";
 import { StudentProfileCard } from "./components/StudentProfileCard.tsx";
 import type {
   CareerRecommendation,
   DiscoveryResponse,
   StudentProfile,
 } from "./types/discovery.ts";
+import type {
+  ApiEnvelope,
+  MissingPrerequisitesResult,
+  PersonalizedRoadmap,
+  StartWeek5Response,
+  TaskStatus,
+} from "./types/roadmap.ts";
 
 interface HealthStatus {
   status: string;
@@ -29,6 +38,20 @@ export default function App() {
   const [selectedCareer, setSelectedCareer] =
     useState<CareerRecommendation | null>(null);
 
+  // Roadmap state
+  const [roadmap, setRoadmap] = useState<PersonalizedRoadmap | null>(null);
+  const [isLoadingRoadmap, setIsLoadingRoadmap] = useState(false);
+  const [roadmapError, setRoadmapError] = useState<string | null>(null);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
+  const [isUpdatingAvailability, setIsUpdatingAvailability] = useState(false);
+
+  // Roadmap navigation & Week 5 prerequisite dialog state
+  const [jumpTargetWeek, setJumpTargetWeek] = useState<number | null>(null);
+  const [isStartingWeek5, setIsStartingWeek5] = useState(false);
+  const [prereqDialogOpen, setPrereqDialogOpen] = useState(false);
+  const [missingPrereqs, setMissingPrereqs] =
+    useState<MissingPrerequisitesResult | null>(null);
+
   // Check if the Express backend is reachable when the page loads
   useEffect(() => {
     fetch("/api/health")
@@ -40,14 +63,12 @@ export default function App() {
       .catch(() => setHealthError(true));
   }, []);
 
-  // Fetches Aarav's seed profile and scores + explains the 3 careers via POST /api/discovery
   async function loadDemoDiscovery() {
     setInDemo(true);
     setIsLoading(true);
     setDiscoveryError(null);
 
     try {
-      // Load Aarav's profile immediately if we don't have it yet
       if (!student) {
         const studentRes = await fetch("/api/demo/student");
         if (!studentRes.ok) {
@@ -57,7 +78,6 @@ export default function App() {
         setStudent(studentData);
       }
 
-      // Score the 3 paths and generate personalized explanations
       const discoveryRes = await fetch("/api/discovery", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -87,7 +107,156 @@ export default function App() {
     }
   }
 
-  // Landing screen before clicking "Try the demo"
+  async function handleChoosePath(career: CareerRecommendation) {
+    setSelectedCareer(career);
+    setRoadmapError(null);
+
+    if (career.id !== "data-analyst") {
+      setRoadmap(null);
+      return;
+    }
+
+    setIsLoadingRoadmap(true);
+    try {
+      const res = await fetch("/api/roadmap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ careerId: career.id }),
+      });
+
+      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      if (!res.ok || !payload.ok || !payload.data) {
+        throw new Error(payload.error || "Failed to build personalized roadmap.");
+      }
+
+      setRoadmap(payload.data);
+      setJumpTargetWeek(null);
+    } catch (error) {
+      setRoadmapError(
+        error instanceof Error ? error.message : "Unable to load roadmap."
+      );
+    } finally {
+      setIsLoadingRoadmap(false);
+    }
+  }
+
+  // Trigger a Week 5 prerequisite check before starting Week 5 or checking a Week 5 task
+  async function checkOrStartWeek5(bypassPrerequisites = false) {
+    setIsStartingWeek5(true);
+    setRoadmapError(null);
+
+    try {
+      const res = await fetch("/api/roadmap/week5/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bypassPrerequisites }),
+      });
+
+      const payload = (await res.json()) as ApiEnvelope<StartWeek5Response>;
+      if (!res.ok || !payload.ok || !payload.data) {
+        throw new Error(
+          payload.error || "Failed to check Week 5 prerequisites."
+        );
+      }
+
+      setRoadmap(payload.data.roadmap);
+
+      if (!payload.data.started && payload.data.missingPrerequisites.hasMissing) {
+        setMissingPrereqs(payload.data.missingPrerequisites);
+        setPrereqDialogOpen(true);
+      } else {
+        setPrereqDialogOpen(false);
+        setMissingPrereqs(null);
+      }
+    } catch (error) {
+      setRoadmapError(
+        error instanceof Error
+          ? error.message
+          : "Unable to check Week 5 prerequisites."
+      );
+    } finally {
+      setIsStartingWeek5(false);
+    }
+  }
+
+  async function handleToggleTask(
+    weekNumber: number,
+    taskId: string,
+    nextStatus: TaskStatus
+  ) {
+    // If student tries to start a Week 5 task before passing the prerequisite check, show dialog
+    if (
+      weekNumber === 5 &&
+      nextStatus === "done" &&
+      roadmap &&
+      !roadmap.week5ChallengeStarted
+    ) {
+      await checkOrStartWeek5(false);
+      return;
+    }
+
+    setPendingTaskId(taskId);
+    setRoadmapError(null);
+
+    try {
+      const res = await fetch(`/api/roadmap/tasks/${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      if (!res.ok || !payload.ok || !payload.data) {
+        throw new Error(payload.error || "Failed to update task.");
+      }
+
+      setRoadmap(payload.data);
+    } catch (error) {
+      setRoadmapError(
+        error instanceof Error ? error.message : "Unable to update task."
+      );
+    } finally {
+      setPendingTaskId(null);
+    }
+  }
+
+  async function handleChangeAvailability(
+    weeklyHours: number,
+    currentWeek?: number
+  ) {
+    setIsUpdatingAvailability(true);
+    setRoadmapError(null);
+
+    try {
+      const res = await fetch("/api/roadmap/availability", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weeklyHours, currentWeek }),
+      });
+
+      const payload = (await res.json()) as ApiEnvelope<PersonalizedRoadmap>;
+      if (!res.ok || !payload.ok || !payload.data) {
+        throw new Error(payload.error || "Failed to update weekly hours.");
+      }
+
+      setRoadmap(payload.data);
+    } catch (error) {
+      setRoadmapError(
+        error instanceof Error
+          ? error.message
+          : "Unable to update weekly availability."
+      );
+    } finally {
+      setIsUpdatingAvailability(false);
+    }
+  }
+
+  function handleJumpToWeek(weekNumber: number) {
+    // Re-trigger effect even if jumping to the same week twice
+    setJumpTargetWeek(null);
+    requestAnimationFrame(() => setJumpTargetWeek(weekNumber));
+  }
+
   if (!inDemo) {
     return (
       <main className="min-h-screen flex items-center justify-center px-6">
@@ -133,7 +302,8 @@ export default function App() {
     );
   }
 
-  // Demo discovery view: Aarav's profile + 3 scored career cards
+  const dataAnalystRec = recommendations.find((r) => r.id === "data-analyst");
+
   return (
     <div className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-8">
@@ -143,8 +313,8 @@ export default function App() {
               CareerOS <span className="text-indigo-400">Discovery</span>
             </h1>
             <p className="text-sm text-slate-400">
-              Compare 3 realistic college career paths based on skills,
-              interests, and weekly time.
+              Compare 3 realistic college career paths, then choose Data Analyst
+              to launch your 8-week roadmap.
             </p>
           </div>
 
@@ -153,6 +323,9 @@ export default function App() {
             onClick={() => {
               setInDemo(false);
               setSelectedCareer(null);
+              setRoadmap(null);
+              setRoadmapError(null);
+              setPrereqDialogOpen(false);
             }}
             className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 transition cursor-pointer"
           >
@@ -161,10 +334,8 @@ export default function App() {
         </header>
 
         <main className="space-y-8">
-          {/* Student profile section */}
           {student && <StudentProfileCard student={student} />}
 
-          {/* Career recommendations section */}
           <section aria-labelledby="career-paths-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -178,8 +349,7 @@ export default function App() {
                   role="status"
                   className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300"
                 >
-                  Path chosen: <strong>{selectedCareer.title}</strong> (roadmap
-                  coming in Step 3)
+                  Path chosen: <strong>{selectedCareer.title}</strong>
                 </p>
               )}
             </div>
@@ -214,14 +384,92 @@ export default function App() {
                     key={career.id}
                     career={career}
                     isSelected={selectedCareer?.id === career.id}
-                    onSelect={(chosen) => setSelectedCareer(chosen)}
+                    onSelect={(chosen) => void handleChoosePath(chosen)}
                   />
                 ))}
               </div>
             )}
           </section>
+
+          {isLoadingRoadmap && (
+            <div
+              role="status"
+              aria-busy="true"
+              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-sm text-slate-300"
+            >
+              Building your personalized 8-week roadmap...
+            </div>
+          )}
+
+          {!isLoadingRoadmap &&
+            selectedCareer &&
+            selectedCareer.id !== "data-analyst" && (
+              <section
+                aria-label="Roadmap availability notice"
+                className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 space-y-3"
+              >
+                <h2 className="text-base font-semibold text-amber-200">
+                  Demo roadmap available for Data Analyst
+                </h2>
+                <p className="text-sm text-amber-100/90">
+                  In this demo step, the interactive 8-week roadmap template is
+                  built for <strong>Data Analyst</strong>. Click below to view
+                  Aarav&apos;s Data Analyst roadmap.
+                </p>
+                {dataAnalystRec && (
+                  <button
+                    type="button"
+                    onClick={() => void handleChoosePath(dataAnalystRec)}
+                    className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 transition cursor-pointer"
+                  >
+                    Open Data Analyst roadmap
+                  </button>
+                )}
+              </section>
+            )}
+
+          {!isLoadingRoadmap && roadmapError && !roadmap && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-sm text-rose-200"
+            >
+              {roadmapError}
+            </div>
+          )}
+
+          {!isLoadingRoadmap && roadmap && (
+            <RoadmapTimeline
+              roadmap={roadmap}
+              pendingTaskId={pendingTaskId}
+              isUpdatingAvailability={isUpdatingAvailability}
+              isStartingWeek5={isStartingWeek5}
+              errorMessage={roadmapError}
+              jumpTargetWeek={jumpTargetWeek}
+              onJumpToWeek={handleJumpToWeek}
+              onToggleTask={(weekNumber, taskId, status) =>
+                void handleToggleTask(weekNumber, taskId, status)
+              }
+              onChangeAvailability={(hours, week) =>
+                void handleChangeAvailability(hours, week)
+              }
+              onStartWeek5Challenge={() => void checkOrStartWeek5(false)}
+            />
+          )}
         </main>
       </div>
+
+      {/* Focus-trapped prerequisite warning dialog before starting Week 5 */}
+      <PrerequisiteDialog
+        isOpen={prereqDialogOpen}
+        missing={missingPrereqs}
+        isSubmitting={isStartingWeek5}
+        onGoToTasks={(firstMissingWeek) => {
+          setPrereqDialogOpen(false);
+          handleJumpToWeek(firstMissingWeek);
+        }}
+        onContinueAnyway={() => void checkOrStartWeek5(true)}
+        onClose={() => setPrereqDialogOpen(false)}
+      />
     </div>
   );
 }

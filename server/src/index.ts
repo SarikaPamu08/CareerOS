@@ -6,11 +6,21 @@ import express from "express";
 import cors from "cors";
 import { z } from "zod";
 import {
+  parseWeeklyHours,
   scoreAllCareers,
   type CareerPath,
   type StudentProfile,
 } from "../services/recommendation.js";
 import { generateDiscoveryExplanations } from "../services/geminiDiscovery.js";
+import {
+  adaptRoadmapToStudent,
+  claimSkippedPrerequisites,
+  findMissingPrerequisites,
+  recalculateRoadmapProgress,
+  type PersonalizedRoadmap,
+  type RoadmapTemplate,
+  type TaskStatus,
+} from "../services/roadmap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -55,6 +65,11 @@ interface DemoStudentSeedFile extends StudentProfile {
   _demoNotice: string;
 }
 
+interface RoadmapTemplatesSeedFile {
+  _demoNotice: string;
+  templates: RoadmapTemplate[];
+}
+
 // Request validation schemas using Zod
 const StudentSkillSchema = z.object({
   name: z.string().trim().min(1, "Skill name is required"),
@@ -85,6 +100,48 @@ const DiscoveryRequestSchema = z
     message:
       'Request body must include either "studentId": "aarav" or a "student" profile object.',
   });
+
+// Step 3: Zod schemas for roadmap creation and updates
+const CreateRoadmapSchema = z.object({
+  careerId: z.string().trim().min(1, "careerId is required"),
+  weeklyHours: z.number().min(1).max(60).optional(),
+  currentWeek: z.number().int().min(1).max(8).optional(),
+});
+
+const TaskIdParamSchema = z.object({
+  id: z.string().trim().min(1, "Task id is required"),
+});
+
+const UpdateTaskStatusSchema = z.object({
+  status: z.enum(["todo", "done"]),
+});
+
+const UpdateAvailabilitySchema = z.object({
+  weeklyHours: z
+    .number()
+    .min(1, "Weekly hours must be at least 1")
+    .max(60, "Weekly hours must be 60 or less"),
+  currentWeek: z.number().int().min(1).max(8).optional(),
+});
+
+const StartWeek5Schema = z.object({
+  bypassPrerequisites: z.boolean().optional(),
+});
+
+// In-memory roadmap state for the demo session
+let activeRoadmap: PersonalizedRoadmap | null = null;
+
+function collectTaskStatuses(
+  roadmap: PersonalizedRoadmap
+): Record<string, TaskStatus> {
+  const statuses: Record<string, TaskStatus> = {};
+  for (const week of roadmap.weeks) {
+    for (const task of week.tasks) {
+      statuses[task.id] = task.status;
+    }
+  }
+  return statuses;
+}
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
@@ -167,6 +224,243 @@ app.post("/api/discovery", async (req, res) => {
       error: "Failed to run career discovery. Please try again.",
     });
   }
+});
+
+// Step 3: Create a personalized 8-week roadmap from the chosen career template
+app.post("/api/roadmap", (req, res) => {
+  const parsed = CreateRoadmapSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsed.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  try {
+    const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
+      "roadmap-templates.json"
+    );
+    const template = templatesFile.templates.find(
+      (t) => t.careerId === parsed.data.careerId
+    );
+
+    if (!template) {
+      res.status(404).json({
+        ok: false,
+        data: null,
+        error: `No roadmap template found for careerId "${parsed.data.careerId}".`,
+      });
+      return;
+    }
+
+    const aarav = loadJsonFile<DemoStudentSeedFile>("student-aarav.json");
+    const defaultHours = parseWeeklyHours(aarav.hoursPerWeek);
+    const weeklyHours = parsed.data.weeklyHours ?? defaultHours;
+    const currentWeek = parsed.data.currentWeek ?? 1;
+
+    activeRoadmap = adaptRoadmapToStudent(template, weeklyHours, currentWeek);
+
+    res.status(201).json({
+      ok: true,
+      data: activeRoadmap,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[roadmap] Failed to create roadmap:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to create roadmap.",
+    });
+  }
+});
+
+// Step 3: Mark a roadmap task done or todo and recalculate progress
+app.patch("/api/roadmap/tasks/:id", (req, res) => {
+  const parsedParams = TaskIdParamSchema.safeParse(req.params);
+  if (!parsedParams.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsedParams.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  const parsedBody = UpdateTaskStatusSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsedBody.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  if (!activeRoadmap) {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: "No active roadmap found. Choose a career path first.",
+    });
+    return;
+  }
+
+  const updated = recalculateRoadmapProgress(
+    activeRoadmap,
+    parsedParams.data.id,
+    parsedBody.data.status
+  );
+
+  if (!updated.found) {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: `Task "${parsedParams.data.id}" not found in active roadmap.`,
+    });
+    return;
+  }
+
+  activeRoadmap = updated.roadmap;
+
+  res.json({
+    ok: true,
+    data: activeRoadmap,
+    error: null,
+  });
+});
+
+// Step 3: Change weekly availability (and optional currentWeek) and re-adapt the roadmap
+app.patch("/api/roadmap/availability", (req, res) => {
+  const parsedBody = UpdateAvailabilitySchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsedBody.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  if (!activeRoadmap) {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: "No active roadmap found. Choose a career path first.",
+    });
+    return;
+  }
+
+  try {
+    const templatesFile = loadJsonFile<RoadmapTemplatesSeedFile>(
+      "roadmap-templates.json"
+    );
+    const template = templatesFile.templates.find(
+      (t) => t.careerId === activeRoadmap?.careerId
+    );
+
+    if (!template) {
+      res.status(404).json({
+        ok: false,
+        data: null,
+        error: "Roadmap template not found.",
+      });
+      return;
+    }
+
+    const existingStatuses = collectTaskStatuses(activeRoadmap);
+    const nextCurrentWeek =
+      parsedBody.data.currentWeek ?? activeRoadmap.currentWeek;
+
+    activeRoadmap = adaptRoadmapToStudent(
+      template,
+      parsedBody.data.weeklyHours,
+      nextCurrentWeek,
+      existingStatuses,
+      {
+        week5ChallengeStarted: activeRoadmap.week5ChallengeStarted,
+        claimedSkills: activeRoadmap.claimedSkills,
+      }
+    );
+
+    res.json({
+      ok: true,
+      data: activeRoadmap,
+      error: null,
+    });
+  } catch (error) {
+    console.error("[roadmap] Failed to update availability:", error);
+    res.status(500).json({
+      ok: false,
+      data: null,
+      error: "Failed to update weekly availability.",
+    });
+  }
+});
+
+// Check Week 1-4 prerequisites before starting Week 5; mark skipped skills "claimed" if bypassed
+app.post("/api/roadmap/week5/start", (req, res) => {
+  const parsedBody = StartWeek5Schema.safeParse(req.body ?? {});
+  if (!parsedBody.success) {
+    res.status(400).json({
+      ok: false,
+      data: null,
+      error: parsedBody.error.issues.map((i) => i.message).join("; "),
+    });
+    return;
+  }
+
+  if (!activeRoadmap) {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: "No active roadmap found. Choose a career path first.",
+    });
+    return;
+  }
+
+  const missingPrerequisites = findMissingPrerequisites(
+    activeRoadmap.weeks,
+    activeRoadmap.prerequisitesMap,
+    5
+  );
+
+  if (
+    missingPrerequisites.hasMissing &&
+    !parsedBody.data.bypassPrerequisites
+  ) {
+    res.json({
+      ok: true,
+      data: {
+        started: false,
+        missingPrerequisites,
+        roadmap: activeRoadmap,
+      },
+      error: null,
+    });
+    return;
+  }
+
+  if (missingPrerequisites.hasMissing && parsedBody.data.bypassPrerequisites) {
+    activeRoadmap = claimSkippedPrerequisites(activeRoadmap, 5);
+  } else {
+    activeRoadmap = {
+      ...activeRoadmap,
+      week5ChallengeStarted: true,
+    };
+  }
+
+  res.json({
+    ok: true,
+    data: {
+      started: true,
+      missingPrerequisites,
+      roadmap: activeRoadmap,
+    },
+    error: null,
+  });
 });
 
 app.listen(PORT, () => {
