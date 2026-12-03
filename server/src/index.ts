@@ -85,6 +85,21 @@ function resolveDataDir(): string {
 
 const DATA_DIR = resolveDataDir();
 
+// Resolve built React client directory (client/dist) for single-service deployment
+function resolveClientDistDir(): string | null {
+  for (const candidate of [
+    path.resolve(__dirname, "../../../client/dist"), // from compiled server/dist/src/index.js
+    path.resolve(__dirname, "../../client/dist"), // from tsx server/src/index.ts
+    path.resolve(process.cwd(), "../client/dist"), // when cwd is server/
+    path.resolve(process.cwd(), "client/dist"), // when cwd is project root
+  ]) {
+    if (fs.existsSync(path.join(candidate, "index.html"))) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function loadJsonFile<T>(filename: string): T {
   const filePath = path.join(DATA_DIR, filename);
   return JSON.parse(fs.readFileSync(filePath, "utf-8")) as T;
@@ -468,7 +483,7 @@ function collectTaskStatuses(
 }
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3001;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(cors());
 app.use(express.json());
@@ -1204,6 +1219,32 @@ app.post("/api/agent/chat", async (req, res) => {
     });
   }
 });
+
+// Ensure unknown /api routes return JSON 404 rather than falling through to index.html
+app.use("/api", (_req, res) => {
+  res.status(404).json({
+    ok: false,
+    data: null,
+    error: "API route not found.",
+  });
+});
+
+// Serve built React files in production (and when client/dist is built for local single-service testing)
+const clientDistDir = resolveClientDistDir();
+const isProduction = process.env.NODE_ENV === "production";
+
+if (clientDistDir) {
+  app.use(express.static(clientDistDir));
+
+  // Send index.html for all non-API GET routes so /career-passport/:slug works on refresh
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(clientDistDir, "index.html"));
+  });
+} else if (isProduction) {
+  console.warn(
+    "[server] NODE_ENV=production, but client/dist/index.html was not found. Run `npm run build` first."
+  );
+}
 
 app.listen(PORT, () => {
   console.log(`CareerOS server running at http://localhost:${PORT}`);
